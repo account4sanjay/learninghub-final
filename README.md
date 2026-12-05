@@ -29,6 +29,9 @@ machine (6 GiB) cannot run both at once: stop one before starting the other.
 | Keycloak admin console | http://localhost:9180/auth |
 | Eureka dashboard | http://localhost:9761 |
 | Postgres | localhost:6545 |
+| Zipkin (traces) | http://localhost:9411 |
+| Artemis console (JMS) | http://localhost:8161 (artemis / artemis) |
+| Mailpit (receipt emails) | http://localhost:8025 |
 
 ## Logins
 
@@ -96,6 +99,32 @@ A stubbed endpoint answers, for example:
 Security still applies before the stub: no token → 401, wrong role → 403. The contracts are real: every
 controller, request body and example is in Swagger, and the database schema (`V1__schema.sql`) is in place.
 The page shows an amber **Not Implemented** banner naming the endpoint and the service whenever it hits one, and a green **Implemented** strip naming the endpoint, service and owner for each implemented endpoint the page used.
+
+## Phase 3: tracing and JMS (schedule-service, payment-service)
+
+**Tracing.** The gateway, schedule-service and payment-service use Micrometer Tracing (Brave) and send
+their spans to Zipkin. The gateway starts a trace for each request and passes the trace headers on; the
+services add their own spans and one span per call to another service (through Eureka). Logs show the
+trace id next to each line. To add your service: copy the two `micrometer-tracing-bridge-brave` /
+`zipkin-reporter-brave` dependencies and the `management.tracing` / `management.zipkin` block from
+`services/schedule-service`, and build your `@LoadBalanced RestClient.Builder` with the observation
+registry as in `schedule-service/.../common/ClientConfig.java`.
+
+**JMS.** When a student pays (`POST /api/payments/pay`), payment-service puts a `PaymentCompletedEvent`
+(JSON) on the Artemis queue `learninghub.payment.completed` after the payment is committed. A
+`@JmsListener` in payment-service takes it off the queue and emails the receipt (see Mailpit). Other
+services can listen to the same queue. The trace continues through the message, so Zipkin shows the
+send and the receive under the `/pay` trace.
+
+**Stress test (Gatling) to fill Zipkin.** With the stack running:
+
+```bash
+docker compose --profile stress run --rm gatling                 # 50 students + 5 admins for 60 s
+USERS=100 DURATION_SECONDS=120 docker compose --profile stress run --rm gatling
+```
+
+The report is written to `gatling/results/<run>/index.html`; then open Zipkin, pick a service
+(e.g. `payment-service`) and **Run Query** to see the traces from the test.
 
 ## The worked example: how one request flows, and where the role is used
 

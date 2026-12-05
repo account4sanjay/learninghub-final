@@ -22,11 +22,13 @@ import com.learninghub.payment.domain.BillingProfile;
 import com.learninghub.payment.domain.Invoice;
 import com.learninghub.payment.domain.InvoiceLine;
 import com.learninghub.payment.domain.PaymentMethod;
+import com.learninghub.payment.messaging.PaymentCompletedEvent;
 import com.learninghub.payment.repo.BillingProfileRepository;
 import com.learninghub.payment.repo.InvoiceLineRepository;
 import com.learninghub.payment.repo.InvoiceRepository;
 import com.learninghub.payment.repo.PaymentMethodRepository;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -66,9 +68,12 @@ public class PaymentService {
     private final BillingProfileRepository billing;
     private final TermBilling termBilling;
     private final ServiceClient client;
+    private final ApplicationEventPublisher events;
 
     public PaymentService(InvoiceRepository invoices, InvoiceLineRepository lines, PaymentMethodRepository methods,
-                          BillingProfileRepository billing, TermBilling termBilling, ServiceClient client) {
+                          BillingProfileRepository billing, TermBilling termBilling, ServiceClient client,
+                          ApplicationEventPublisher events) {
+        this.events = events;
         this.invoices = invoices;
         this.lines = lines;
         this.methods = methods;
@@ -276,11 +281,28 @@ public class PaymentService {
         inv.setPaidOn(LocalDate.now());
         inv.setMethodId(methodId);
         invoices.save(inv);
+        publishPaymentCompleted(inv, user);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", inv.getId()); m.put("description", inv.getDescription()); m.put("termId", inv.getTermId());
         m.put("amount", Fmt.money(inv.getAmount())); m.put("date", Fmt.date(inv.getPaidOn()));
         m.put("status", inv.getStatus()); m.put("methodId", inv.getMethodId());
         return m;
+    }
+
+    /**
+     * Phase 3 (JMS): announce the payment. PaymentEventPublisher puts it on the broker queue once this
+     * transaction commits; ReceiptMailer takes it off the queue and emails the receipt.
+     */
+    private void publishPaymentCompleted(Invoice inv, String user) {
+        Optional<BillingProfile> profile = billing.findByUsername(user);
+        String card = inv.getMethodId() == null ? null : methods.findById(inv.getMethodId())
+                .map(pm -> pm.getBrand() + " •••• " + pm.getLast4()).orElse(null);
+        events.publishEvent(new PaymentCompletedEvent(
+                inv.getId(), String.format("LH-%06d", inv.getId()), user,
+                profile.map(BillingProfile::getName).orElse(null),
+                profile.map(BillingProfile::getEmail).orElse(null),
+                inv.getDescription(), inv.getTermId(), Fmt.money(inv.getAmount()),
+                Fmt.date(inv.getPaidOn()), card));
     }
 
     // ===================================================================== invoice CRUD (writes: admin)

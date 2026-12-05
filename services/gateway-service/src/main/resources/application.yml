@@ -62,3 +62,11 @@ management:
     web:
       exposure:
         include: health,info,gateway
+  # Phase 3: tracing. The gateway starts the trace for every request and passes the
+  # trace headers (b3) on to the service it routes to. docker-compose sets ZIPKIN_URL=http://zipkin:9411.
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLE:1.0}
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_URL:http://localhost:9411}/api/v2/spans

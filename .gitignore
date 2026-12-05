@@ -11,3 +11,5 @@ __pycache__/
 .project
 .factorypath
 .settings/
+gatling/results/*
+!gatling/results/.gitkeep
