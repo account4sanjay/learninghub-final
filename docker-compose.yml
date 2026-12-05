@@ -6,8 +6,44 @@ x-service-env: &service-env
   EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-service:8761/eureka/
   # keep the 9 JVMs inside the 6 GiB podman machine (each service is ~430 MB RSS unbounded)
   JAVA_TOOL_OPTIONS: -Xmx256m -XX:MaxMetaspaceSize=128m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+  # Phase 3 tracing: services built with Micrometer Tracing send their spans here
+  ZIPKIN_URL: http://zipkin:9411
 
 services:
+
+  # Phase 3: trace collection and visualization. UI at http://localhost:9411
+  zipkin:
+    image: openzipkin/zipkin:3
+    ports:
+      - "9411:9411"
+    environment:
+      JAVA_OPTS: -Xms64m -Xmx256m
+    networks:
+      - lh-internal
+
+  # Phase 3 (JMS): message broker. Web console at http://localhost:8161 (artemis / artemis)
+  artemis:
+    image: apache/activemq-artemis:2.37.0
+    ports:
+      - "8161:8161"
+    expose:
+      - "61616"
+    environment:
+      ARTEMIS_USER: artemis
+      ARTEMIS_PASSWORD: artemis
+      ANONYMOUS_LOGIN: "false"
+    networks:
+      - lh-internal
+
+  # Phase 3: catches the receipt emails sent after a payment. Inbox at http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports:
+      - "8025:8025"
+    expose:
+      - "1025"
+    networks:
+      - lh-internal
 
   postgres:
     image: learninghub-stub/postgres
@@ -135,9 +171,13 @@ services:
     environment:
       <<: *service-env
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/paymentdb
+      ARTEMIS_URL: tcp://artemis:61616
+      MAIL_HOST: mailpit
     depends_on:
       - postgres
       - keycloak
+      - artemis
+      - mailpit
     networks:
       - lh-internal
 
@@ -177,6 +217,7 @@ services:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-service:8761/eureka/
       KEYCLOAK_URL: http://keycloak:8080
       FRONTEND_URL: http://frontend:80
+      ZIPKIN_URL: http://zipkin:9411
       JAVA_TOOL_OPTIONS: -Xmx256m -XX:MaxMetaspaceSize=128m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1
     depends_on:
       - discovery-service
@@ -193,6 +234,23 @@ services:
       - "80"
     depends_on:
       - keycloak
+    networks:
+      - lh-internal
+
+  # Phase 3 stress test (Gatling). Only runs when asked, with the stack already up:
+  #   docker compose --profile stress run --rm gatling
+  # HTML report: ./gatling/results/<run>/index.html
+  gatling:
+    build:
+      context: gatling
+    profiles: ["stress"]
+    environment:
+      BASE_URL: http://gateway-service:8090
+      USERS: ${USERS:-50}
+      RAMP_SECONDS: ${RAMP_SECONDS:-20}
+      DURATION_SECONDS: ${DURATION_SECONDS:-60}
+    volumes:
+      - ./gatling/results:/app/target/gatling
     networks:
       - lh-internal
 
