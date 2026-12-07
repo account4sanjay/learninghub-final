@@ -5,35 +5,6 @@
   import { auth, logout, primaryRole } from './auth.svelte.js'
   import { router, navigate } from './router.svelte.js'
 
-  // stub build: every 501 answered on this route — endpoint, service and owner — until the route changes
-  let notImpl = $state([])
-  $effect(() => {
-    const on = (e) => { if (!notImpl.some((n) => n.endpoint === e.detail.endpoint)) notImpl = [...notImpl, e.detail] }
-    window.addEventListener('lh:notimplemented', on)
-    return () => window.removeEventListener('lh:notimplemented', on)
-  })
-  $effect(() => { router.hash; notImpl = [] })
-  // stub build: implemented endpoints answered on this route (X-Implemented-By header) — service and owner
-  let implemented = $state([])
-  $effect(() => {
-    const on = (e) => { if (!implemented.some((i) => i.endpoint === e.detail.endpoint)) implemented = [...implemented, e.detail] }
-    window.addEventListener('lh:implemented', on)
-    return () => window.removeEventListener('lh:implemented', on)
-  })
-  $effect(() => { router.hash; implemented = [] })
-  // one line per service owner: "payment-service (Victoria Achom)" → its endpoints
-  const byOwner = (items, label) => {
-    const groups = new Map()
-    for (const it of items) {
-      const key = label(it)
-      if (!groups.has(key)) groups.set(key, [])
-      groups.get(key).push(it.endpoint ?? '')
-    }
-    return [...groups].map(([owner, endpoints]) => ({ owner, endpoints }))
-  }
-  const implementedGroups = $derived(byOwner(implemented, (i) => i.by))
-  const notImplGroups = $derived(byOwner(notImpl, (n) => `${n.service ?? 'service'}${n.owner ? ` (${n.owner})` : ''}`))
-
   let { children } = $props()
 
   // menu per role — student: Dashboard, Schedule, My Classes, Learning, Assessments, Payments, Profile
@@ -134,19 +105,6 @@
       </div>
     </header>
     <div class="content">
-      {#if implemented.length}
-        <div class="impl" role="status">
-          <strong>Implemented</strong>
-          <ul>{#each implementedGroups as g (g.owner)}<li><b>{g.owner}</b>: {g.endpoints.join(' · ')}</li>{/each}</ul>
-        </div>
-      {/if}
-      {#if notImpl.length}
-        <div class="not-impl" role="status">
-          <strong>Not Implemented</strong>
-          <ul>{#each notImplGroups as g (g.owner)}<li><b>{g.owner}</b>: {g.endpoints.join(' · ')}</li>{/each}</ul>
-          <button class="dismiss" onclick={() => (notImpl = [])} aria-label="dismiss">×</button>
-        </div>
-      {/if}
       {@render children?.()}
     </div>
   </div>
@@ -154,15 +112,6 @@
 
 <style>
   .shell { display: flex; min-height: 100vh; }
-  .impl ul, .not-impl ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.15rem; font-family: ui-monospace, Menlo, monospace; font-size: 0.8rem; }
-  .impl li b, .not-impl li b { font-weight: 700; font-family: inherit; }
-  .impl { display: flex; align-items: flex-start; gap: 0.6rem; margin: 0.9rem 1.25rem 0; padding: 0.6rem 0.9rem; border: 1px solid #86efac; background: #f0fdf4; color: #14532d; border-radius: 10px; font-size: 0.86rem; flex-wrap: wrap; }
-  .impl strong { font-weight: 700; }
-  .impl span { font-family: ui-monospace, Menlo, monospace; font-size: 0.8rem; }
-  .not-impl { display: flex; align-items: flex-start; gap: 0.6rem; margin: 0.9rem 1.25rem 0; padding: 0.6rem 0.9rem; border: 1px solid #fcd34d; background: #fffbeb; color: #78350f; border-radius: 10px; font-size: 0.86rem; flex-wrap: wrap; }
-  .not-impl strong { font-weight: 700; }
-  .not-impl span { font-family: ui-monospace, Menlo, monospace; font-size: 0.8rem; }
-  .not-impl .dismiss { margin-left: auto; background: none; border: none; color: #92400e; font-size: 1rem; cursor: pointer; }
   aside {
     width: 200px; flex-shrink: 0; background: var(--navy); color: #cbd5e1;
     display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh;

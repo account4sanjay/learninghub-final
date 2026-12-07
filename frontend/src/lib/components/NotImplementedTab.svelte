@@ -1,5 +1,6 @@
 <script>
   import { fly, slide } from 'svelte/transition'
+  import Icon from './Icon.svelte'
 
   // App-wide, static inventory of every designed endpoint (64, per the Phase 1 design) — cross-checked
   // against each service's own NotImplementedFilter.IMPLEMENTED set / ImplementedByFilter (the actual
@@ -105,20 +106,22 @@
       <div class="panel-head">
         <div class="tabs">
           <button class="tab" class:active={activeTab === 'not-implemented'} onclick={() => (activeTab = 'not-implemented')}>
+            <Icon name="x" size={14} />
             Not Implemented <span class="tab-count">{notImplTotal}</span>
           </button>
           <button class="tab" class:active={activeTab === 'implemented'} onclick={() => (activeTab = 'implemented')}>
+            <Icon name="check" size={14} />
             Implemented <span class="tab-count">{implTotal}</span>
           </button>
         </div>
-        <button class="close" onclick={() => (open = false)} aria-label="close">×</button>
+        <button class="close" onclick={() => (open = false)} aria-label="close"><Icon name="x" size={16} /></button>
       </div>
 
       <div class="toolbar">
         <span class="sub">of 64 designed endpoints, by owner</span>
         <div class="toolbar-actions">
-          <button class="link-btn" onclick={expandAll}>Expand All</button>
-          <button class="link-btn" onclick={collapseAll}>Collapse All</button>
+          <button class="link-btn" onclick={expandAll}><Icon name="chevron-down" size={13} /> Expand All</button>
+          <button class="link-btn" onclick={collapseAll}><Icon name="chevron-up" size={13} /> Collapse All</button>
         </div>
       </div>
 
@@ -126,7 +129,8 @@
         {#each visibleGroups as g (g.service)}
           <div class="group">
             <button class="group-head" onclick={() => (expanded[g.service] = !expanded[g.service])} aria-expanded={!!expanded[g.service]}>
-              <span class="chev" class:open={expanded[g.service]}>▸</span>
+              <span class="chev"><Icon name={expanded[g.service] ? 'chevron-down' : 'chevron-right'} size={13} /></span>
+              <span class="box-ico"><Icon name="box" size={14} /></span>
               <span class="svc">{g.service}</span>
               <span class="owner">{firstName(g.owner)}</span>
               <span class="group-count">{g.items.length}</span>
@@ -179,51 +183,55 @@
     display: flex; flex-direction: column; overflow: hidden;
   }
   .panel-head {
-    display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem;
-    padding: 0.6rem 0.6rem 0 1.1rem; border-bottom: 1px solid #fcd34d; background: #fffbeb; color: #78350f;
+    display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+    padding: 0.85rem 1rem; border-bottom: 1px solid var(--border); background: #fff;
   }
-  .tabs { display: flex; gap: 0.25rem; }
+  .tabs { display: flex; gap: 0.5rem; }
   .tab {
-    background: none; border: none; padding: 0.55rem 0.2rem 0.6rem; margin-right: 0.9rem;
-    font-weight: 700; font-size: 0.86rem; color: #92400e; border-bottom: 2px solid transparent; cursor: pointer;
+    display: flex; align-items: center; gap: 0.4rem;
+    background: #f1f5f9; border: none; border-radius: 999px; padding: 0.5rem 0.9rem;
+    font-weight: 700; font-size: 0.86rem; color: var(--text); cursor: pointer;
   }
-  .tab.active { color: #78350f; border-bottom-color: #d97706; }
+  .tab.active { background: #4f46e5; color: #fff; }
   .tab-count {
-    background: rgba(146, 64, 14, 0.12); border-radius: 999px; padding: 0.02rem 0.4rem;
-    font-size: 0.68rem; margin-left: 0.25rem;
+    background: #e2e8f0; color: var(--text); border-radius: 999px; padding: 0.05rem 0.5rem;
+    font-size: 0.78rem; font-weight: 800;
   }
-  .tab.active .tab-count { background: #d97706; color: #fff; }
-  .close { background: none; border: none; font-size: 1.1rem; color: #78350f; cursor: pointer; line-height: 1; margin-top: 0.3rem; }
+  .tab.active .tab-count { background: rgba(255, 255, 255, 0.25); color: #fff; }
+  .close { background: none; border: none; color: var(--text-2); cursor: pointer; line-height: 1; padding: 0.3rem; }
 
   .toolbar {
     display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
-    padding: 0.5rem 1.1rem; border-bottom: 1px solid var(--border);
+    padding: 0.7rem 1.1rem; border-bottom: 1px solid var(--border);
   }
-  .sub { font-size: 0.74rem; color: var(--text-2); }
-  .toolbar-actions { display: flex; gap: 0.7rem; }
-  .link-btn { background: none; border: none; color: var(--primary); font-size: 0.74rem; font-weight: 600; cursor: pointer; padding: 0; }
+  .sub { font-size: 0.76rem; color: var(--text-2); }
+  .toolbar-actions { display: flex; gap: 1rem; }
+  .link-btn {
+    display: flex; align-items: center; gap: 0.25rem;
+    background: none; border: none; color: #4f46e5; font-size: 0.78rem; font-weight: 700; cursor: pointer; padding: 0;
+  }
   .link-btn:hover { text-decoration: underline; }
 
   .panel-body { flex: 1; overflow-y: auto; padding: 0.25rem 1.1rem 1.5rem; }
   .group { border-bottom: 1px solid var(--border); }
   .group:last-child { border-bottom: none; }
   .group-head {
-    width: 100%; display: flex; align-items: center; gap: 0.5rem; padding: 0.65rem 0;
+    width: 100%; display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 0;
     background: none; border: none; cursor: pointer; text-align: left; font: inherit;
   }
-  .chev { font-size: 0.68rem; color: var(--text-3); transition: transform 0.15s; display: inline-block; }
-  .chev.open { transform: rotate(90deg); }
-  .svc { font-weight: 700; font-size: 0.82rem; font-family: ui-monospace, Menlo, monospace; }
+  .chev { color: var(--text-3); display: inline-flex; }
+  .box-ico { color: var(--text-2); display: inline-flex; }
+  .svc { font-weight: 700; font-size: 0.86rem; }
   .owner { color: var(--text-2); font-size: 0.78rem; }
   .group-count {
-    margin-left: auto; background: var(--bg); color: var(--text-2); border-radius: 999px;
-    padding: 0.05rem 0.45rem; font-size: 0.7rem; font-weight: 700;
+    margin-left: auto; background: #eef2ff; color: #4338ca; border-radius: 999px;
+    padding: 0.1rem 0.55rem; font-size: 0.75rem; font-weight: 800;
   }
-  ul { list-style: none; margin: 0 0 0.75rem; padding: 0 0 0 1.2rem; display: flex; flex-direction: column; gap: 0.35rem; overflow: hidden; }
-  li { display: flex; align-items: baseline; gap: 0.4rem; font-size: 0.78rem; flex-wrap: wrap; }
+  ul { list-style: none; margin: 0 0 0.75rem; padding: 0 0 0 1.95rem; display: flex; flex-direction: column; gap: 0.5rem; overflow: hidden; }
+  li { display: flex; align-items: baseline; gap: 0.6rem; font-size: 0.82rem; flex-wrap: wrap; }
   .method {
-    font-family: ui-monospace, Menlo, monospace; font-size: 0.66rem; font-weight: 700;
-    padding: 0.05rem 0.35rem; border-radius: 5px; flex-shrink: 0;
+    font-family: ui-monospace, Menlo, monospace; font-size: 0.68rem; font-weight: 700;
+    padding: 0.15rem 0.55rem; border-radius: 999px; flex-shrink: 0;
   }
   .m-get { background: #dbeafe; color: #1e40af; }
   .m-post { background: #dcfce7; color: #166534; }

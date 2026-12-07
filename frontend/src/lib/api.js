@@ -23,7 +23,6 @@ async function request(path, options = {}) {
     // stub build: the service exists but is not implemented yet — surface it, never treat it as an outage
     const err = await res.json().catch(() => ({}))
     const msg = err.message || `Not Implemented: ${options.method || 'GET'} ${path}`
-    window.dispatchEvent(new CustomEvent('lh:notimplemented', { detail: { ...err, message: msg } }))
     throw new Error(msg)
   }
   if (res.status >= 500) {
@@ -40,9 +39,6 @@ async function request(path, options = {}) {
     const err = await res.json().catch(() => ({}))
     throw new Error(err.message || err.error || `${res.status} ${res.statusText}`)
   }
-  // stub build: an implemented endpoint names its service and owner in a response header — show it on the page
-  const by = res.headers.get('x-implemented-by')
-  if (by) window.dispatchEvent(new CustomEvent('lh:implemented', { detail: { endpoint: `${options.method || 'GET'} ${path.split('?')[0]}`, by } }))
   return res.status === 204 ? null : res.json()
 }
 

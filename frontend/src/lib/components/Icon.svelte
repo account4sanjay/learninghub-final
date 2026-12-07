@@ -14,6 +14,8 @@
     'chevron-right': 'm9 6 6 6-6 6',
     'chevron-left': 'm15 6-6 6 6 6',
     'chevron-down': 'm6 9 6 6 6-6',
+    'chevron-up': 'm6 15 6-6 6 6',
+    box: 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8',
     check: 'm5 13 4 4L19 7',
     x: 'M6 6l12 12M18 6 6 18',
     clock: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zm0-14v6l4 2',
