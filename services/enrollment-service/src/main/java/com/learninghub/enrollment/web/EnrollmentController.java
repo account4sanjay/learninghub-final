@@ -31,6 +31,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -87,11 +88,11 @@ public class EnrollmentController {
     }
 
     /** Browsable catalog with the caller's enrollment status and filter options. */
-    @Operation(summary = "Class catalog", description = "Every subject of the current term with the caller's enrolment status (added/available) and the filter options (subjects, days Mon–Sun, teachers, gradeLevels). Days and times come from schedule-service slots.")
+    @Operation(summary = "Class catalog", description = "Every subject of the given term (defaults to the current term) with the caller's enrolment status (added/available) and the filter options (subjects, days Mon–Sun, teachers, gradeLevels). Days and times come from schedule-service slots.")
     @ApiResponse(responseCode = "200", description = "Catalog", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = Examples.CLASSES)))
     @GetMapping("/classes")
-    public Map<String, Object> classes() {
-        Term t = remote.currentTerm();
+    public Map<String, Object> classes(@RequestParam(required = false) String termId) {
+        Term t = remote.termOrCurrent(termId);
         Set<String> mine = enrolledIds(CurrentUser.username());
         List<Course> list = courses.findByTermIdOrderByNameAscGradeLevelAsc(t.id());
         Map<String, String> grades = gradeNames();
@@ -132,14 +133,14 @@ public class EnrollmentController {
      * student → enrolled classes; teacher → classes they teach (status "Teaching", studentCount);
      * admin → every class (status "Active", studentCount).
      */
-    @Operation(summary = "My classes (role-aware)", description = "student → enrolled classes with credits; teacher → classes taught with studentCount (status Teaching); admin → every class (status Active). Also the role-aware course list every other service starts from.")
+    @Operation(summary = "My classes (role-aware)", description = "student → enrolled classes with credits; teacher → classes taught with studentCount (status Teaching); admin → every class (status Active). Defaults to the current term; pass termId to view another term. Also the role-aware course list every other service starts from.")
     @ApiResponse(responseCode = "200", description = "Shape depends on the caller's role — pick your role in the Examples dropdown", content = @Content(mediaType = "application/json", examples = {
             @ExampleObject(name = "student", summary = "role = student (enrolled classes, credits)", value = Examples.MY_CLASSES_STUDENT),
             @ExampleObject(name = "teacher", summary = "role = teacher (classes taught, studentCount)", value = Examples.MY_CLASSES_TEACHER),
             @ExampleObject(name = "admin", summary = "role = admin (every class, studentCount)", value = Examples.MY_CLASSES_ADMIN)}))
     @GetMapping("/my-classes")
-    public Map<String, Object> myClasses() {
-        Term t = remote.currentTerm();
+    public Map<String, Object> myClasses(@RequestParam(required = false) String termId) {
+        Term t = remote.termOrCurrent(termId);
         List<Map<String, Object>> out = new ArrayList<>();
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("term", termJson(t));

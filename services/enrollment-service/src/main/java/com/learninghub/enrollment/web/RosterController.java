@@ -25,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -43,14 +44,14 @@ public class RosterController {
     private final Remote remote;
 
     @Operation(summary = "Enrolment roster by subject",
-            description = "Every subject of the current term (admin) or the caller's subjects (teacher), ordered by grade level then name, "
+            description = "Every subject of the given term (admin) or the caller's subjects in it (teacher), defaulting to the current term, ordered by grade level then name, "
                     + "each with the enrolled students. Days and time come from schedule-service. Students receive 403.")
     @ApiResponse(responseCode = "200", description = "Subjects with their enrolled students",
             content = @Content(mediaType = "application/json", examples = @ExampleObject(name = "roster", value = Examples.ROSTER)))
     @ApiResponse(responseCode = "403", description = "Caller is a student", content = @Content)
     @GetMapping
-    public List<Map<String, Object>> roster() {
-        Term t = remote.currentTerm();
+    public List<Map<String, Object>> roster(@RequestParam(required = false) String termId) {
+        Term t = remote.termOrCurrent(termId);
         Map<String, GradeLevel> grades = new LinkedHashMap<>();
         for (GradeLevel g : gradeLevels.findAllByOrderBySortOrderAsc()) grades.put(g.getId(), g);
         List<Course> list = CurrentUser.isAdmin()

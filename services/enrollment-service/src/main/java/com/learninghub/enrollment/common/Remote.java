@@ -59,6 +59,14 @@ public class Remote {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "current term unavailable (schedule-service)"));
     }
 
+    /** The term {@code termId}, or the current term when {@code termId} is null; 404 for an unknown id. */
+    public Term termOrCurrent(String termId) {
+        if (termId == null) return currentTerm();
+        Term t = termsById().get(termId);
+        if (t == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "term not found: " + termId);
+        return t;
+    }
+
     /** course id → slot (every term); empty when schedule-service is unreachable. */
     public Map<String, Slot> slots() {
         List<Map<String, Object>> rows = client.get("schedule-service", "/api/schedule/sessions", LIST, List.of());

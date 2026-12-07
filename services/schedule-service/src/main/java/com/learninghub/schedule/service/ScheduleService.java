@@ -146,9 +146,9 @@ public class ScheduleService {
         return out;
     }
 
-    /** One bar per class across the current term, with % positions. */
-    public Map<String, Object> term() {
-        Term t = currentTerm();
+    /** One bar per class across {@code termId} (defaults to the current term), with % positions. */
+    public Map<String, Object> term(String termId) {
+        Term t = termId != null ? findTerm(termId) : currentTerm();
         List<String> months = new ArrayList<>();
         for (YearMonth m = YearMonth.from(t.getStartDate()); !m.isAfter(YearMonth.from(t.getEndDate())); m = m.plusMonths(1)) {
             months.add(m.getMonth().getDisplayName(TextStyle.FULL, Locale.US));

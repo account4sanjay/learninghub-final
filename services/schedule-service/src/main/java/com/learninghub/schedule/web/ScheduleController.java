@@ -93,11 +93,11 @@ public class ScheduleController {
     }
 
     /** Term overview: one bar per class across the term's months. */
-    @Operation(summary = "Term overview", description = "One bar per class with % positions across the quarter term.")
+    @Operation(summary = "Term overview", description = "One bar per class with % positions across the quarter term. Defaults to the current term; pass termId to view another term.")
     @ApiResponse(responseCode = "200", description = "OK", content = @Content(mediaType = "application/json", examples = {@ExampleObject(name = "example", value = "{\"term\":{\"start\":\"Aug 24, 2026\",\"end\":\"Oct 23, 2026\",\"name\":\"Q1 · Fall 2026\"},\"months\":[\"August\",\"September\",\"October\"],\"bars\":[{\"subject\":\"AP Chemistry\",\"color\":\"red\",\"label\":\"Aug 24 - Oct 23, 2026\",\"startPct\":0,\"endPct\":100}]}")}))
     @GetMapping("/term")
-    public Map<String, Object> term() {
-        return service.term();
+    public Map<String, Object> term(@RequestParam(required = false) String termId) {
+        return service.term(termId);
     }
 
     /** Today's class meetings (also consumed by dashboard-service). */
