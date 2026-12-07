@@ -9,7 +9,11 @@
   let gradeLevels = $state([])
   let selectedTerm = $state(CURRENT_TERM)
   $effect(() => {
-    api.get('/api/enrollment/classes').then((d) => (data = d)).catch(() => {})
+    // selectedTerm.startDate only exists once TermPicker has resolved a real, live term (its initial
+    // static-fallback value has no raw ISO dates) — until then, fall back to the backend's current term.
+    const t = selectedTerm
+    const termQ = t?.startDate ? `?termId=${encodeURIComponent(t.id)}` : ''
+    api.get('/api/enrollment/classes' + termQ).then((d) => (data = d)).catch(() => {})
     api.get('/api/enrollment/grade-levels').then((g) => (gradeLevels = g)).catch(() => {})
   })
   // grade-level names for the Class filter: from the catalog's filters, else the grade-levels endpoint
@@ -200,7 +204,7 @@
 
     <div class="card avail">
       <div class="toolbar">
-        <strong>Available Classes (Fall 2026)</strong>
+        <strong>Available Classes ({data?.term?.name ?? selectedTerm.name})</strong>
         <div class="tb-right">
           <span class="count">{sorted.length} classes</span>
           <label class="sort-lbl">Sort by:
@@ -267,7 +271,7 @@
 
     <div class="card sched">
       <div class="toolbar">
-        <strong>My Scheduled Classes (Fall 2026)</strong>
+        <strong>My Scheduled Classes ({data?.term?.name ?? selectedTerm.name})</strong>
         <span class="count">Total: {scheduled.length} classes</span>
       </div>
       <table class="tbl">

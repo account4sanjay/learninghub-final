@@ -24,7 +24,12 @@
       terms = list
         .slice()
         .sort((a, b) => (a.start ?? a.startDate ?? '').localeCompare(b.start ?? b.startDate ?? ''))
-        .map((t) => ({ id: t.id, name: t.name, start: fmt(t.start ?? t.startDate), end: fmt(t.end ?? t.endDate), current: !!t.current, quarter: t.quarter, academicYear: t.academicYear }))
+        .map((t) => ({
+          id: t.id, name: t.name,
+          start: fmt(t.start ?? t.startDate), end: fmt(t.end ?? t.endDate),
+          startDate: t.start ?? t.startDate, endDate: t.end ?? t.endDate,
+          current: !!t.current, quarter: t.quarter, academicYear: t.academicYear,
+        }))
       const cur = terms.find((t) => t.current) ?? terms[0]
       if (!terms.some((t) => t.id === selected?.id)) selected = cur
     })

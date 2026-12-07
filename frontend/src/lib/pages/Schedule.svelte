@@ -30,9 +30,15 @@
   ]
 
   $effect(() => {
-    api.get('/api/schedule/week').then((d) => (week = d)).catch(() => {})
-    api.get('/api/schedule/term').then((d) => (term = d)).catch(() => {})
-    api.get('/api/enrollment/my-classes').then((d) => (enrolled = d)).catch(() => {})
+    // selectedTerm.startDate only exists once TermPicker has resolved a real, live term (its initial
+    // static-fallback value has no raw ISO dates) — until then, fall back to the backend's current term.
+    const t = selectedTerm
+    const termId = t?.startDate ? t.id : null
+    const termQ = termId ? `?termId=${encodeURIComponent(termId)}` : ''
+    const dateQ = t?.startDate ? `?date=${t.startDate}` : ''
+    api.get('/api/schedule/week' + dateQ).then((d) => (week = d)).catch(() => {})
+    api.get('/api/schedule/term' + termQ).then((d) => (term = d)).catch(() => {})
+    api.get('/api/enrollment/my-classes' + termQ).then((d) => (enrolled = d)).catch(() => {})
   })
 
   function fmtRange(s, e) {
