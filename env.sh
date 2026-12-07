@@ -1,18 +1,19 @@
 # Shared setup for the LearningHub shell scripts (build.sh, start.sh, stop.sh, redeploy.sh, test.sh).
 # Sourced by them, not run directly.
 #
-# Works with either docker or podman, whichever is actually installed — and loads ~/.bash_aliases
-# first, since some hosts define `docker` as a shell alias for `podman` rather than a real binary,
-# and non-interactive scripts don't pick up aliases unless told to.
-shopt -s expand_aliases
-[ -f ~/.bash_aliases ] && source ~/.bash_aliases
-
-if docker version >/dev/null 2>&1; then
+# Works with either docker or podman, whichever is actually installed as a real executable. Must be
+# a real file, not a shell alias (e.g. `alias docker=podman` in ~/.bashrc): bash only expands an
+# alias for a literal word typed in a script, never for the result of a variable expansion — so an
+# alias-only `docker` would pass a naive `docker version` check here, get stored in $ENGINE, and then
+# fail every later `$ENGINE ...` / `$COMPOSE ...` call with "docker: command not found". If your box
+# only has `docker` as an alias, add a tiny wrapper script instead, e.g.:
+#   printf '#!/bin/sh\nexec podman "$@"\n' > ~/bin/docker && chmod +x ~/bin/docker   # ~/bin on PATH
+if [ "$(type -t docker 2>/dev/null)" = file ]; then
   ENGINE=docker
-elif podman version >/dev/null 2>&1; then
+elif [ "$(type -t podman 2>/dev/null)" = file ]; then
   ENGINE=podman
 else
-  echo "Neither 'docker' nor 'podman' is available (checked PATH and ~/.bash_aliases)." >&2
+  echo "Neither 'docker' nor 'podman' is installed as a real executable on PATH (a shell alias isn't enough)." >&2
   exit 1
 fi
 COMPOSE="$ENGINE compose"
