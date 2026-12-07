@@ -35,7 +35,7 @@ echo "LearningHub — build${TARGET:+ $TARGET} (using $ENGINE)"
 echo "Log: $(pwd)/$LOG"
 echo
 
-for dir in "${JAVA_DIRS[@]}"; do
+for dir in "${JAVA_DIRS[@]+"${JAVA_DIRS[@]}"}"; do
   name="$(basename "$dir")"
   printf '  compiling %-28s' "$name"
   if (cd "$dir" && mvn -q clean package -DskipTests) >>"$LOG" 2>&1; then
@@ -48,7 +48,7 @@ done
 
 echo
 echo "Building image(s)..."
-if $COMPOSE build "${IMAGE_TARGETS[@]}" >>"$LOG" 2>&1; then
+if $COMPOSE build "${IMAGE_TARGETS[@]+"${IMAGE_TARGETS[@]}"}" >>"$LOG" 2>&1; then
   echo "Done. ${TARGET:-all} image(s) built."
 else
   echo "Image build FAILED — see $LOG" >&2

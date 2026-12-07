@@ -46,7 +46,7 @@ services:
       - lh-internal
 
   postgres:
-    image: learninghub-stub/postgres
+    image: localhost/learninghub-stub/postgres
     build:
       context: postgres
     volumes:
@@ -63,7 +63,7 @@ services:
       - lh-internal
 
   keycloak:
-    image: learninghub-stub/keycloak
+    image: localhost/learninghub-stub/keycloak
     build:
       context: keycloak
     environment:
@@ -86,7 +86,7 @@ services:
       - lh-internal
 
   user-service:
-    image: learninghub-stub/user-service
+    image: localhost/learninghub-stub/user-service
     build:
       context: services/user-service
     expose:
@@ -103,7 +103,7 @@ services:
       - lh-internal
 
   schedule-service:
-    image: learninghub-stub/schedule-service
+    image: localhost/learninghub-stub/schedule-service
     build:
       context: services/schedule-service
     expose:
@@ -118,7 +118,7 @@ services:
       - lh-internal
 
   enrollment-service:
-    image: learninghub-stub/enrollment-service
+    image: localhost/learninghub-stub/enrollment-service
     build:
       context: services/enrollment-service
     expose:
@@ -133,7 +133,7 @@ services:
       - lh-internal
 
   learning-service:
-    image: learninghub-stub/learning-service
+    image: localhost/learninghub-stub/learning-service
     build:
       context: services/learning-service
     expose:
@@ -148,7 +148,7 @@ services:
       - lh-internal
 
   assessment-service:
-    image: learninghub-stub/assessment-service
+    image: localhost/learninghub-stub/assessment-service
     build:
       context: services/assessment-service
     expose:
@@ -163,7 +163,7 @@ services:
       - lh-internal
 
   payment-service:
-    image: learninghub-stub/payment-service
+    image: localhost/learninghub-stub/payment-service
     build:
       context: services/payment-service
     expose:
@@ -182,7 +182,7 @@ services:
       - lh-internal
 
   dashboard-service:
-    image: learninghub-stub/dashboard-service
+    image: localhost/learninghub-stub/dashboard-service
     build:
       context: services/dashboard-service
     expose:
@@ -195,7 +195,7 @@ services:
       - lh-internal
 
   discovery-service:
-    image: learninghub-stub/discovery-service
+    image: localhost/learninghub-stub/discovery-service
     build:
       context: services/discovery-service
     expose:
@@ -208,7 +208,7 @@ services:
       - lh-internal
 
   gateway-service:
-    image: learninghub-stub/gateway-service
+    image: localhost/learninghub-stub/gateway-service
     build:
       context: services/gateway-service
     ports:
@@ -227,7 +227,7 @@ services:
       - lh-internal
 
   frontend:
-    image: learninghub-stub/frontend
+    image: localhost/learninghub-stub/frontend
     build:
       context: frontend
     expose:
