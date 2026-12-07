@@ -149,19 +149,19 @@
 
 <style>
   .notch {
-    position: fixed; top: 0; right: 0; z-index: 45;
-    display: flex; align-items: center; gap: 0.3rem;
-    padding: 0.4rem 0.55rem 0.4rem 0.65rem;
-    background: #fffbeb; border: 1px solid #fcd34d; border-top: none; border-right: none;
-    border-radius: 0 0 0 10px; color: #78350f; font-weight: 700;
-    box-shadow: -2px 2px 8px rgba(120, 83, 0, 0.14); cursor: pointer;
+    position: fixed; top: 60px; right: 0; z-index: 45;
+    display: flex; align-items: center; gap: 0.35rem;
+    padding: 0.4rem 0.6rem 0.4rem 0.7rem;
+    background: #d97706; border: none;
+    border-radius: 8px 0 0 8px; color: #fff; font-weight: 700;
+    box-shadow: -2px 2px 8px rgba(120, 83, 0, 0.25); cursor: pointer;
   }
-  .notch:hover { background: #fef3c7; }
-  .notch.open { background: #fde68a; }
+  .notch:hover { background: #b45309; }
+  .notch.open { background: #92400e; }
   .chevron { font-size: 1rem; line-height: 1; }
   .count {
-    background: #d97706; color: #fff; border-radius: 999px; min-width: 1.1rem; text-align: center;
-    padding: 0.05rem 0.35rem; font-size: 0.68rem;
+    background: rgba(255, 255, 255, 0.25); color: #fff; border-radius: 999px; min-width: 1.1rem;
+    text-align: center; padding: 0.05rem 0.4rem; font-size: 0.7rem;
   }
 
   .scrim { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.25); z-index: 46; }
