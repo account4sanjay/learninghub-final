@@ -11,7 +11,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-CONTAINER=learninghub-stub_postgres_1
+# Resolved by Compose rather than hardcoded: Compose v2 names containers
+# learninghub-stub-postgres-1 (hyphens), v1 used underscores.
+PG="docker compose exec -T postgres"
 PGUSER=pguser
 ALL_DBS="userdb scheduledb enrollmentdb learningdb assessmentdb paymentdb keycloak"
 
@@ -27,17 +29,17 @@ DBS=${NAMED:-$ALL_DBS}
 echo "Stopping the services that hold database connections..."
 docker compose stop user-service schedule-service enrollment-service learning-service assessment-service payment-service keycloak >/dev/null 2>&1 || true
 
-if ! docker ps --format '{{.Names}}' | grep -qx "$CONTAINER"; then
+if ! docker compose ps --services --filter status=running 2>/dev/null | grep -qx postgres; then
   echo "Starting postgres..."
   docker compose up --no-build --detach postgres >/dev/null 2>&1
 fi
 for i in $(seq 1 30); do
-  docker exec "$CONTAINER" pg_isready -U "$PGUSER" >/dev/null 2>&1 && break
+  $PG pg_isready -U "$PGUSER" >/dev/null 2>&1 && break
   sleep 2
 done
-docker exec "$CONTAINER" pg_isready -U "$PGUSER" >/dev/null 2>&1 || { echo "postgres did not become ready" >&2; exit 1; }
+$PG pg_isready -U "$PGUSER" >/dev/null 2>&1 || { echo "postgres did not become ready" >&2; exit 1; }
 
-psql() { docker exec "$CONTAINER" psql -U "$PGUSER" -d postgres -v ON_ERROR_STOP=1 -tAc "$1"; }
+psql() { $PG psql -U "$PGUSER" -d postgres -v ON_ERROR_STOP=1 -tAc "$1"; }
 
 for db in $DBS; do
   if [ "$(psql "select 1 from pg_database where datname='$db'")" = "1" ]; then
