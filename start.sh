@@ -8,6 +8,7 @@
 #   ./start.sh -h|--help          show this help
 set -euo pipefail
 cd "$(dirname "$0")"
+source ./env.sh
 
 LOG="start.log"
 : > "$LOG"
@@ -17,8 +18,7 @@ case "$TARGET" in
   -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
 esac
 
-PROJECT="$(awk '/^name:/{print $2; exit}' docker-compose.yml)"
-ALL_SERVICES=($(docker compose config --services))
+ALL_SERVICES=($($COMPOSE config --services))
 
 if [ -n "$TARGET" ] && ! printf '%s\n' "${ALL_SERVICES[@]}" | grep -qx "$TARGET"; then
   echo "No such service: $TARGET" >&2
@@ -28,17 +28,17 @@ fi
 TARGETS=(); if [ -n "$TARGET" ]; then TARGETS=("$TARGET"); else TARGETS=("${ALL_SERVICES[@]}"); fi
 
 running() {
-  [ -n "$(podman ps --filter "label=io.podman.compose.project=$PROJECT" \
+  [ -n "$($ENGINE ps --filter "label=com.docker.compose.project=$PROJECT" \
                      --filter "label=com.docker.compose.service=$1" \
                      --format '{{.Names}}' 2>/dev/null)" ]
 }
 status_of() {
-  podman ps -a --filter "label=io.podman.compose.project=$PROJECT" \
+  $ENGINE ps -a --filter "label=com.docker.compose.project=$PROJECT" \
               --filter "label=com.docker.compose.service=$1" \
               --format '{{.Status}}' 2>/dev/null | head -1
 }
 
-echo "LearningHub — start${TARGET:+ $TARGET}"
+echo "LearningHub — start${TARGET:+ $TARGET} (using $ENGINE)"
 echo "Log: $(pwd)/$LOG"
 echo
 
@@ -47,17 +47,18 @@ for t in "${TARGETS[@]}"; do running "$t" && ALREADY_RUNNING+=("$t"); done
 
 if [ ${#ALREADY_RUNNING[@]} -gt 0 ]; then
   echo "Already running, stopping first: ${ALREADY_RUNNING[*]}"
-  docker compose stop "${ALREADY_RUNNING[@]}" >>"$LOG" 2>&1
-  # podman-compose has no `rm` subcommand; remove the stopped containers directly by name instead,
-  # in dependency order (dependents before what they depend on) — podman refuses to force-remove a
-  # container while any dependent container object still exists, even stopped ones. This is the
-  # reverse of a valid start order for docker-compose.yml's depends_on graph; keep in sync with it.
+  $COMPOSE stop "${ALREADY_RUNNING[@]}" >>"$LOG" 2>&1
+  # compose's `rm` isn't available everywhere (podman-compose has no such subcommand), so remove
+  # the stopped containers directly, in dependency order (dependents before what they depend on) —
+  # the engine refuses to force-remove a container while any dependent container object still
+  # exists, even stopped ones. This order is the reverse of a valid start order for
+  # docker-compose.yml's depends_on graph; keep it in sync if that graph changes.
   TEARDOWN_ORDER=(gateway-service frontend payment-service dashboard-service assessment-service \
                   learning-service enrollment-service schedule-service user-service keycloak \
                   discovery-service postgres mailpit artemis zipkin)
   for svc in "${TEARDOWN_ORDER[@]}"; do
     for t in "${ALREADY_RUNNING[@]}"; do
-      [ "$t" = "$svc" ] && { podman rm -f "${PROJECT}_${svc}_1" >>"$LOG" 2>&1 || true; }
+      [ "$t" = "$svc" ] && { $ENGINE rm -f "${PROJECT}_${svc}_1" >>"$LOG" 2>&1 || true; }
     done
   done
 fi
@@ -68,16 +69,16 @@ need_db_bootstrap=false
 for t in "${TARGETS[@]}"; do [ "$t" = postgres ] && need_db_bootstrap=true; done
 if $need_db_bootstrap; then
   echo "Starting postgres first and ensuring its databases exist..."
-  docker compose up --no-build --detach postgres >>"$LOG" 2>&1
+  $COMPOSE up --no-build --detach postgres >>"$LOG" 2>&1
   for i in $(seq 1 30); do
-    docker compose exec -T postgres pg_isready -U pguser >>"$LOG" 2>&1 && break
+    $COMPOSE exec -T postgres pg_isready -U pguser >>"$LOG" 2>&1 && break
     sleep 2
   done
   for db in keycloak userdb scheduledb enrollmentdb learningdb assessmentdb paymentdb; do
-    exists=$(docker compose exec -T postgres psql -U pguser -d postgres -tAc \
+    exists=$($COMPOSE exec -T postgres psql -U pguser -d postgres -tAc \
               "select 1 from pg_database where datname='$db'" 2>>"$LOG")
     if [ "$exists" != "1" ]; then
-      docker compose exec -T postgres psql -U pguser -d postgres -v ON_ERROR_STOP=1 \
+      $COMPOSE exec -T postgres psql -U pguser -d postgres -v ON_ERROR_STOP=1 \
         -c "CREATE DATABASE $db" -c "GRANT ALL PRIVILEGES ON DATABASE $db TO pguser" >>"$LOG" 2>&1
       echo "  created database: $db"
     fi
@@ -85,7 +86,7 @@ if $need_db_bootstrap; then
 fi
 
 echo "Starting: ${TARGETS[*]}"
-docker compose up --no-build --detach "${TARGETS[@]}" >>"$LOG" 2>&1
+$COMPOSE up --no-build --detach "${TARGETS[@]}" >>"$LOG" 2>&1
 
 sleep 2
 echo
@@ -98,7 +99,7 @@ for s in "${ALL_SERVICES[@]}"; do
   [[ "$st" == Up* ]] && UP=$((UP+1))
 done
 
-APP_PORT=$(awk '/^  gateway-service:/{f=1} f && /- "[0-9]+:[0-9]+"/{gsub(/[" -]/,""); split($0,p,":"); print p[1]; exit}' docker-compose.yml)
+APP_PORT="$(host_port gateway-service)"
 echo
 echo "$UP/${#ALL_SERVICES[@]} containers up."
 echo "App: http://localhost:${APP_PORT:-8080}  (services take a minute to register with Eureka)"

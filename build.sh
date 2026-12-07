@@ -6,6 +6,7 @@
 #   ./build.sh schedule-service  build just that one service's jar + image
 set -euo pipefail
 cd "$(dirname "$0")"
+source ./env.sh
 
 LOG="build.log"
 : > "$LOG"
@@ -15,7 +16,7 @@ case "$TARGET" in
   -h|--help) sed -n '2,8p' "$0"; exit 0 ;;
 esac
 
-ALL_SERVICES=($(docker compose config --services))
+ALL_SERVICES=($($COMPOSE config --services))
 if [ -n "$TARGET" ] && ! printf '%s\n' "${ALL_SERVICES[@]}" | grep -qx "$TARGET"; then
   echo "No such service: $TARGET" >&2
   echo "Known services: ${ALL_SERVICES[*]}" >&2
@@ -30,7 +31,7 @@ else
   IMAGE_TARGETS=()   # empty = build every image
 fi
 
-echo "LearningHub — build${TARGET:+ $TARGET}"
+echo "LearningHub — build${TARGET:+ $TARGET} (using $ENGINE)"
 echo "Log: $(pwd)/$LOG"
 echo
 
@@ -47,7 +48,7 @@ done
 
 echo
 echo "Building image(s)..."
-if docker compose build "${IMAGE_TARGETS[@]}" >>"$LOG" 2>&1; then
+if $COMPOSE build "${IMAGE_TARGETS[@]}" >>"$LOG" 2>&1; then
   echo "Done. ${TARGET:-all} image(s) built."
 else
   echo "Image build FAILED — see $LOG" >&2
