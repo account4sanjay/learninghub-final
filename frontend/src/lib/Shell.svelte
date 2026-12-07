@@ -1,6 +1,7 @@
 <script>
   import Icon from './components/Icon.svelte'
   import Avatar from './components/Avatar.svelte'
+  import NotImplementedTab from './components/NotImplementedTab.svelte'
   import { auth, logout, primaryRole } from './auth.svelte.js'
   import { router, navigate } from './router.svelte.js'
 
@@ -77,6 +78,7 @@
 <svelte:window onclick={onWindowClick} onkeydown={onWindowKey} />
 
 <div class="shell">
+  <NotImplementedTab />
   <aside>
     <div class="brand" onclick={() => navigate('#/dashboard')} role="button" tabindex="0" onkeydown={() => {}}>
       <span class="logo">📖</span> Learning<span class="hub">Hub</span>
