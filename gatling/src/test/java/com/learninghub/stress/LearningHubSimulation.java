@@ -13,7 +13,7 @@ import static io.gatling.javaapi.core.CoreDsl.*;
 import static io.gatling.javaapi.http.HttpDsl.*;
 
 /**
- * Stress test for schedule-service, payment-service and assessment-service, entirely through the gateway.
+ * Stress test for schedule-, payment-, assessment- and learning-service, entirely through the gateway.
  * Phase 3: every request it sends becomes a trace in Zipkin (gateway -> service -> other
  * services), so running this test is what fills Zipkin with traces to look at.
  *
@@ -68,7 +68,7 @@ public class LearningHubSimulation extends Simulation {
                 .pause(Duration.ofMillis(200), Duration.ofMillis(800));
     }
 
-    private final ScenarioBuilder student = scenario("Student: schedule, payments and assessments")
+    private final ScenarioBuilder student = scenario("Student: schedule, payments, assessments and learning")
             .feed(students)
             .exec(login("student123"))
             .during(Duration.ofSeconds(durationSeconds)).on(
@@ -78,7 +78,11 @@ public class LearningHubSimulation extends Simulation {
                     .exec(get("GET /api/payments/upcoming", "/api/payments/upcoming"))
                     .exec(get("GET /api/assessment/summary", "/api/assessment/summary"))
                     .exec(get("GET /api/assessment/list", "/api/assessment/list"))
-                    .exec(get("GET /api/assessment/performance", "/api/assessment/performance")));
+                    .exec(get("GET /api/assessment/performance", "/api/assessment/performance"))
+                    // learning-service (Jay): each call fans out to enrollment- and schedule-service,
+                    // so one Zipkin trace shows gateway -> learning -> enrollment + schedule
+                    .exec(get("GET /api/learning/overview", "/api/learning/overview"))
+                    .exec(get("GET /api/learning/classes", "/api/learning/classes")));
 
     private final ScenarioBuilder admin = scenario("Admin: whole school")
             .exec(session -> session.set("username", "admin1"))
@@ -88,7 +92,8 @@ public class LearningHubSimulation extends Simulation {
                     .exec(get("GET /api/schedule/sessions", "/api/schedule/sessions"))
                     .exec(get("GET /api/payments/invoices", "/api/payments/invoices"))
                     .exec(get("GET /api/assessment/summary (admin)", "/api/assessment/summary"))
-                    .exec(get("GET /api/assessment/list (admin)", "/api/assessment/list")));
+                    .exec(get("GET /api/assessment/list (admin)", "/api/assessment/list"))
+                    .exec(get("GET /api/learning/classes (admin)", "/api/learning/classes")));
 
     {
         int admins = Math.max(1, users / 10);
