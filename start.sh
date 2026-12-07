@@ -10,14 +10,14 @@ cd "$(dirname "$0")"
 docker compose up --no-build --detach postgres
 DBS=(keycloak userdb scheduledb enrollmentdb learningdb assessmentdb paymentdb)
 for i in $(seq 1 30); do
-  docker exec learninghub-stub_postgres_1 pg_isready -U pguser >/dev/null 2>&1 && break
+  docker compose exec -T postgres pg_isready -U pguser >/dev/null 2>&1 && break
   sleep 2
 done
 for db in "${DBS[@]}"; do
-  exists=$(docker exec learninghub-stub_postgres_1 psql -U pguser -d postgres -tAc "select 1 from pg_database where datname='$db'")
+  exists=$(docker compose exec -T postgres psql -U pguser -d postgres -tAc "select 1 from pg_database where datname='$db'")
   if [ "$exists" != "1" ]; then
     echo "==> creating database $db"
-    docker exec learninghub-stub_postgres_1 psql -U pguser -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE $db" -c "GRANT ALL PRIVILEGES ON DATABASE $db TO pguser" >/dev/null
+    docker compose exec -T postgres psql -U pguser -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE $db" -c "GRANT ALL PRIVILEGES ON DATABASE $db TO pguser" >/dev/null
   fi
 done
 
