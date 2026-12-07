@@ -22,7 +22,8 @@ async function request(path, options = {}) {
   if (res.status === 501) {
     // stub build: the service exists but is not implemented yet — surface it, never treat it as an outage
     const err = await res.json().catch(() => ({}))
-    const msg = err.message || `Not Implemented: ${options.method || 'GET'} ${path}`
+    let msg = err.message || `Not Implemented: ${options.method || 'GET'} ${path}`
+    if (err.owner) msg = msg.replace(err.owner, err.owner.split(' ')[0])
     throw new Error(msg)
   }
   if (res.status >= 500) {
