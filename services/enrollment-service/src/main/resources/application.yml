@@ -25,6 +25,12 @@ spring:
           jwk-set-uri: http://localhost:8180/auth/realms/learninghub/protocol/openid-connect/certs
 
 management:
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLE:1.0}
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_URL:http://localhost:9411}/api/v2/spans
   endpoints:
     web:
       exposure:
@@ -70,3 +76,4 @@ springdoc:
         url: /api/payments/v3/api-docs
       - name: dashboard-service
         url: /api/dashboard/v3/api-docs
+

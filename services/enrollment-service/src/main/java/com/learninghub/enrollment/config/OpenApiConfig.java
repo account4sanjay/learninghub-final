@@ -21,7 +21,7 @@ public class OpenApiConfig {
     public OpenAPI learninghubOpenApi() {
         return new OpenAPI()
                 .info(new Info().title("LearningHub · Enrollment Service").version("v1")
-                        .description("**STUB BUILD — every endpoint of this service returns 501 Not Implemented until Renae Nicole Weiss implements it, except, for the admin role only, the worked example GET /api/enrollment/my-classes; the contract below is what to build.** Course catalogue (the owner of courses, enrollments and grade levels), my classes, enrol/drop, admin subject management and the enrolment roster. Terms and class-session slots are read from schedule-service, teacher names from user-service (Ask 46).\n\n"
+                        .description("Course catalogue (the owner of courses, enrollments and grade levels), my classes, enrol/drop, admin subject management and the enrolment roster. Terms and class-session slots are read from schedule-service, teacher names from user-service (Ask 46).\n\n"
                                 + "Click **Authorize**, enter a username and password and Swagger fetches the Keycloak token itself (password flow, client learninghub-frontend); "
                                 + "Tokens last 30 minutes: when calls start returning 401, click Authorize → Logout → Authorize again. Demo users: admin1/admin123, teacher1/teacher123, student1/student123."))
                 .servers(List.of(new Server().url("/").description("through the gateway")))
