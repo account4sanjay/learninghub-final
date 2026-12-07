@@ -85,11 +85,14 @@
 
   let open = $state(false)
   let activeTab = $state('not-implemented')   // 'not-implemented' | 'implemented'
-  let expanded = $state(Object.fromEntries(SERVICES.map((s) => [s.service, true])))
+  let expanded = $state(Object.fromEntries(SERVICES.map((s) => [s.service, false])))
   const visibleGroups = $derived(activeTab === 'not-implemented' ? notImplGroups : implGroups)
+  const allExpanded = $derived(visibleGroups.length > 0 && visibleGroups.every((g) => expanded[g.service]))
 
-  function expandAll() { for (const g of visibleGroups) expanded[g.service] = true }
-  function collapseAll() { for (const g of visibleGroups) expanded[g.service] = false }
+  function toggleAll() {
+    const next = !allExpanded
+    for (const g of visibleGroups) expanded[g.service] = next
+  }
 </script>
 
 {#if notImplTotal > 0}
@@ -120,8 +123,10 @@
       <div class="toolbar">
         <span class="sub">of 64 designed endpoints, by owner</span>
         <div class="toolbar-actions">
-          <button class="link-btn" onclick={expandAll}><Icon name="chevron-down" size={13} /> Expand All</button>
-          <button class="link-btn" onclick={collapseAll}><Icon name="chevron-up" size={13} /> Collapse All</button>
+          <button class="link-btn" onclick={toggleAll}>
+            <Icon name={allExpanded ? 'chevron-up' : 'chevron-down'} size={13} />
+            {allExpanded ? 'Collapse All' : 'Expand All'}
+          </button>
         </div>
       </div>
 
@@ -222,7 +227,7 @@
   .chev { color: var(--text-3); display: inline-flex; }
   .box-ico { color: var(--text-2); display: inline-flex; }
   .svc { font-weight: 700; font-size: 0.86rem; }
-  .owner { color: var(--text-2); font-size: 0.78rem; }
+  .owner { color: #dc2626; font-size: 0.78rem; font-weight: 700; }
   .group-count {
     margin-left: auto; background: #eef2ff; color: #4338ca; border-radius: 999px;
     padding: 0.1rem 0.55rem; font-size: 0.75rem; font-weight: 800;
