@@ -94,7 +94,9 @@
 {#if notImplTotal > 0}
   <button class="notch" class:open onclick={() => (open = !open)} aria-expanded={open} aria-label="API implementation status">
     <span class="chevron">{open ? '›' : '‹'}</span>
+    <span class="divider"></span>
     <span class="count">{notImplTotal}</span>
+    <span class="nub"></span>
   </button>
 
   {#if open}
@@ -149,19 +151,24 @@
 
 <style>
   .notch {
-    position: fixed; top: 60px; right: 0; z-index: 45;
-    display: flex; align-items: center; gap: 0.35rem;
-    padding: 0.4rem 0.6rem 0.4rem 0.7rem;
-    background: #d97706; border: none;
-    border-radius: 8px 0 0 8px; color: #fff; font-weight: 700;
-    box-shadow: -2px 2px 8px rgba(120, 83, 0, 0.25); cursor: pointer;
+    position: fixed; top: 76px; right: 20px; z-index: 45;
+    display: flex; align-items: center; gap: 0.55rem;
+    padding: 0.5rem 1.1rem 0.5rem 1rem;
+    background: #fff; border: 2px solid #6366f1; border-radius: 999px;
+    box-shadow: 0 4px 14px rgba(99, 102, 241, 0.28), 0 2px 6px rgba(15, 23, 42, 0.08);
+    cursor: pointer; overflow: visible;
   }
-  .notch:hover { background: #b45309; }
-  .notch.open { background: #92400e; }
-  .chevron { font-size: 1rem; line-height: 1; }
+  .notch:hover { background: #f5f5ff; }
+  .notch.open { background: #eef2ff; }
+  .chevron { font-size: 1.15rem; line-height: 1; color: #6366f1; font-weight: 700; }
+  .divider { width: 1px; align-self: stretch; background: #c7d2fe; }
   .count {
-    background: rgba(255, 255, 255, 0.25); color: #fff; border-radius: 999px; min-width: 1.1rem;
-    text-align: center; padding: 0.05rem 0.4rem; font-size: 0.7rem;
+    background: #e0e7ff; color: #4338ca; border-radius: 999px; font-weight: 800;
+    padding: 0.2rem 0.75rem; font-size: 0.85rem; line-height: 1.2;
+  }
+  .nub {
+    position: absolute; right: -14px; top: 50%; transform: translateY(-50%);
+    width: 7px; height: 55%; background: #6366f1; border-radius: 4px;
   }
 
   .scrim { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.25); z-index: 46; }
