@@ -20,6 +20,7 @@
   import AdminSubjects from './lib/pages/AdminSubjects.svelte'
   import AdminEnrollment from './lib/pages/AdminEnrollment.svelte'
   import AdminStressTest from './lib/pages/AdminStressTest.svelte'
+  import AdminTracing from './lib/pages/AdminTracing.svelte'
   import TeacherStudents from './lib/pages/TeacherStudents.svelte'
   import AssessmentEditor from './lib/pages/AssessmentEditor.svelte'
   import TeacherSubmissions from './lib/pages/TeacherSubmissions.svelte'
@@ -51,6 +52,7 @@
       if (id === 'subjects') return { c: AdminSubjects }
       if (id === 'enrollment') return { c: AdminEnrollment }
       if (id === 'stress-test') return { c: AdminStressTest }
+      if (id === 'tracing') return { c: AdminTracing }
       return { c: AdminUsers }
     }
     return { c: Dashboard }

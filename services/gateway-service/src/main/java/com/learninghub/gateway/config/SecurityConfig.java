@@ -46,6 +46,10 @@ public class SecurityConfig {
                 // performance-test output, so this one GET path is the exception
                 .pathMatchers(org.springframework.http.HttpMethod.GET, "/api/ops/stress-test/report/**").permitAll()
                 .pathMatchers("/api/ops/**").hasRole("admin")
+                // Zipkin UI, also shown in an <iframe> (same bearer-token limitation), and its own
+                // AJAX calls to /api/v2/** have no way to carry a token either — read-only trace
+                // data, low sensitivity, same reasoning as the stress-test report above
+                .pathMatchers("/zipkin/**", "/api/v2/**").permitAll()
                 .anyExchange().permitAll())
             .oauth2ResourceServer(oauth2 -> oauth2
                 .jwt(jwt -> jwt.jwtAuthenticationConverter(new ReactiveJwtAuthenticationConverterAdapter(converter))));

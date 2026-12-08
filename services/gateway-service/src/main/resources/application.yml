@@ -41,6 +41,17 @@ spring:
           uri: ${OPS_RUNNER_URL:http://localhost:7070}
           predicates:
             - Path=/api/ops/**
+        # Phase 3: Zipkin trace UI, embedded read-only in the admin "Distributed Tracing" page.
+        # Zipkin's own UI assets are served under /zipkin/**, but its JS calls the trace API at
+        # /api/v2/** off the root (not under /zipkin/), so both prefixes proxy to the same container.
+        - id: zipkin-ui
+          uri: ${ZIPKIN_URL:http://localhost:9411}
+          predicates:
+            - Path=/zipkin/**
+        - id: zipkin-api
+          uri: ${ZIPKIN_URL:http://localhost:9411}
+          predicates:
+            - Path=/api/v2/**
         # keycloak under the legacy /auth prefix (KC_HTTP_RELATIVE_PATH=/auth);
         # X-Forwarded-Host/Proto are added by the gateway so Keycloak generates
         # externally reachable redirect/form URLs

@@ -23,6 +23,7 @@
     { label: 'Subjects', icon: 'classes', hash: '#/admin/subjects', roles: ['admin'] },
     { label: 'Enrollment', icon: 'grad', hash: '#/admin/enrollment', roles: ['admin'] },
     { label: 'Gatling - Stress Test', icon: 'flask', hash: '#/admin/stress-test', roles: ['admin'] },
+    { label: 'Distributed Tracing', icon: 'activity', hash: '#/admin/tracing', roles: ['admin'] },
   ]
   const nav = $derived(NAV.filter((i) => !i.roles || i.roles.includes(primaryRole())))
   const active = $derived('#/' + (router.hash.replace(/^#\/?/, '').split('?')[0].split('/').slice(0, router.hash.startsWith('#/admin') ? 2 : 1).join('/') || 'dashboard'))
@@ -59,7 +60,7 @@
       {#each nav as item}
         <button class="nav-item" class:active={active === item.hash} onclick={() => navigate(item.hash)}>
           <Icon name={item.icon} size={17} />
-          {item.label}
+          <span class="nav-label">{item.label}</span>
         </button>
       {/each}
     </nav>
@@ -114,7 +115,7 @@
 <style>
   .shell { display: flex; min-height: 100vh; }
   aside {
-    width: 200px; flex-shrink: 0; background: var(--navy); color: #cbd5e1;
+    width: 248px; flex-shrink: 0; background: var(--navy); color: #cbd5e1;
     display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh;
   }
   .brand { padding: 1.1rem 1rem; font-weight: 700; color: #fff; font-size: 1.02rem; cursor: pointer; }
@@ -126,6 +127,7 @@
     background: none; border: none; color: #b6c2d6; text-align: left;
     padding: 0.6rem 0.75rem; border-radius: 9px; font-size: 0.86rem; font-weight: 500;
   }
+  .nav-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .nav-item:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
   .nav-item.active { background: var(--primary); color: #fff; }
   .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
