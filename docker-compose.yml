@@ -242,6 +242,8 @@ services:
       - "9761:8761"
     environment:
       JAVA_TOOL_OPTIONS: -Xmx192m -XX:MaxMetaspaceSize=128m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+      # Phase 3 tracing: services built with Micrometer Tracing send their spans here
+      ZIPKIN_URL: http://zipkin:9411
     networks:
       - lh-internal
 

@@ -10,3 +10,13 @@ eureka:
     # the registry itself neither registers nor fetches
     register-with-eureka: false
     fetch-registry: false
+
+management:
+  # Phase 3: tracing. Every client's register/renew/heartbeat call to this registry becomes a
+  # span too; spans go to Zipkin. docker-compose sets ZIPKIN_URL=http://zipkin:9411.
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLE:1.0}
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_URL:http://localhost:9411}/api/v2/spans
