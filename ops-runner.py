@@ -50,6 +50,7 @@ def run_stress_test(params):
     env["RAMP_SECONDS"] = str(params["rampSeconds"])
     env["DURATION_SECONDS"] = str(params["durationSeconds"])
     log_path = ROOT / "ops-runner-last.log"
+    ok = False
     try:
         with open(log_path, "w") as log:
             proc = subprocess.run(
@@ -57,18 +58,26 @@ def run_stress_test(params):
             )
         ok = proc.returncode == 0
     except Exception as e:
-        ok = False
         with state_lock:
             state["error"] = str(e)
 
     new_dirs = existing_run_dirs() - before
     run_dir = sorted(new_dirs)[-1] if new_dirs else None
     with state_lock:
-        state["state"] = "done" if ok and run_dir else "failed"
         state["finishedAt"] = time.time()
-        state["runDir"] = run_dir
-        if not ok and not state.get("error"):
-            state["error"] = f"stress-test.sh exited non-zero — see {log_path}"
+        if run_dir:
+            # A report dir exists even when Maven's own exit code is non-zero — that can just mean
+            # one of Gatling's own pass/fail assertions (e.g. a 95th-percentile latency threshold)
+            # wasn't met, not that the run failed to execute. Surface that distinction instead of
+            # hiding a perfectly good, already-generated report behind a generic "failed" state.
+            state["state"] = "done"
+            state["runDir"] = run_dir
+            state["assertionsFailed"] = not ok
+        else:
+            state["state"] = "failed"
+            state["runDir"] = None
+            if not state.get("error"):
+                state["error"] = f"stress-test.sh exited non-zero — see {log_path}"
 
 
 def validate_params(body):

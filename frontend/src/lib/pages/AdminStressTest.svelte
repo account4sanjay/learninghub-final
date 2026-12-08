@@ -7,7 +7,7 @@
   // happens on the HOST (via ops-runner.py -> stress-test.sh), not in a container — this page just
   // starts it, polls status, and once done shows the generated report inline.
   let form = $state({ users: 50, rampSeconds: 20, durationSeconds: 60 })
-  let status = $state(null) // { state: 'idle'|'running'|'done'|'failed', startedAt, runDir, error }
+  let status = $state(null) // { state: 'idle'|'running'|'done'|'failed', startedAt, runDir, error, assertionsFailed }
   let error = $state('')
   let elapsed = $state(0)
 
@@ -88,7 +88,7 @@
         <div class="track"><div class="fill" class:fail={status.state === 'failed'} style="width:{progressPct}%"></div></div>
         <span class="pct">
           {#if status.state === 'running'}Running… ~{Math.max(0, Math.round(expectedSeconds - elapsed))}s remaining
-          {:else if status.state === 'done'}Done
+          {:else if status.state === 'done'}Done{status.assertionsFailed ? ' — assertion(s) not met' : ''}
           {:else}Failed
           {/if}
         </span>
@@ -98,6 +98,12 @@
   </div>
 
   {#if status?.state === 'done' && status.runDir}
+    {#if status.assertionsFailed}
+      <div class="banner warn">
+        The test ran and completed, but one or more of Gatling's own pass/fail assertions weren't
+        met (e.g. a response-time threshold) — see the report below for which one and by how much.
+      </div>
+    {/if}
     <div class="card report-card">
       <h3>Report</h3>
       <iframe class="report-frame" src="/api/ops/stress-test/report/?run={status.runDir}" title="Gatling stress test report"></iframe>
@@ -109,6 +115,7 @@
   .page-sub { color: var(--text-2); font-size: 0.86rem; margin-top: 0.3rem; margin-bottom: 1.1rem; }
   .banner { padding: 0.6rem 0.9rem; border-radius: 10px; font-size: 0.85rem; margin-bottom: 0.8rem; }
   .banner.err { background: var(--t-red); color: #991b1b; }
+  .banner.warn { background: #fef3c7; color: #92400e; }
 
   .form-card { padding: 1.1rem 1.2rem; margin-bottom: 1rem; }
   .form-card h3 { font-size: 0.95rem; margin-bottom: 0.8rem; }
