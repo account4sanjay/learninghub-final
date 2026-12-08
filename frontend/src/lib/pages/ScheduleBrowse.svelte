@@ -344,7 +344,11 @@
   .tab { background: none; border: none; padding: 0.5rem 1rem; border-radius: 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-2); }
   .tab.active { background: var(--t-blue); color: var(--primary); }
 
-  .layout { display: grid; grid-template-columns: 218px 1fr 330px; gap: 1.1rem; align-items: start; }
+  .layout { display: grid; grid-template-columns: 218px 1fr 420px; gap: 1.1rem; align-items: start; }
+
+  /* this page's own window, not just the mini weekly grid below, benefits from the extra room —
+     same override as the Gatling/Zipkin report pages */
+  .page { max-width: none; }
   .filters { grid-row: 1 / 3; padding-bottom: 0.5rem; }
   .avail { grid-column: 2 / 4; grid-row: 1; }
   .sched { grid-column: 2 / 3; grid-row: 2; }
@@ -391,7 +395,14 @@
   .wk-bar { gap: 0.3rem; }
   .wk-bar strong { font-size: 0.85rem; }
   .nav-btn { background: #fff; border: 1px solid var(--border); border-radius: 6px; width: 24px; height: 24px; display: grid; place-items: center; color: var(--text-2); }
-  .mini-grid { display: grid; grid-template-columns: 44px repeat(7, 1fr); padding: 0.5rem 0.6rem 0.75rem; }
+  /* bare 1fr tracks have no size cap, so the unbreakable class-name/time text was blowing the
+     grid out past the card's own rounded border instead of staying inside it — minmax() gives
+     each day column a real floor, and overflow-x turns anything still too narrow into a proper
+     scrollbar inside the card rather than letting it spill onto the page. */
+  .mini-grid {
+    display: grid; grid-template-columns: 44px repeat(7, minmax(80px, 1fr));
+    padding: 0.5rem 0.6rem 0.75rem; overflow-x: auto;
+  }
   .mc { border-bottom: 1px solid var(--border); min-height: 30px; }
   .mh { border-bottom: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; padding: 0.25rem 0; min-height: auto; }
   .mh-name { font-size: 0.68rem; font-weight: 700; }
