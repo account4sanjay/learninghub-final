@@ -21,7 +21,7 @@ public class OpenApiConfig {
     public OpenAPI learninghubOpenApi() {
         return new OpenAPI()
                 .info(new Info().title("LearningHub · Assessment Service").version("v1")
-                        .description("**STUB BUILD — every endpoint of this service returns 501 Not Implemented until Sai Sudha Piratla implements it, except, for the admin role only, the worked example GET /api/assessment/summary; the contract below is what to build.** Assessment views (role-aware), timed attempts, assignment submission and review; teacher authoring, submissions and grading.\n\n"
+                        .description("Assessment views (role-aware), timed attempts, assignment submission and review; teacher authoring, submissions and grading.\n\n"
                                 + "Click **Authorize**, enter a username and password and Swagger fetches the Keycloak token itself (password flow, client learninghub-frontend); "
                                 + "Tokens last 30 minutes: when calls start returning 401, click Authorize → Logout → Authorize again. Demo users: admin1/admin123, teacher1/teacher123, student1/student123."))
                 .servers(List.of(new Server().url("/").description("through the gateway")))

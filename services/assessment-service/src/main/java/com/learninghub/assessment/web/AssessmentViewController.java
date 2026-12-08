@@ -27,7 +27,9 @@ import com.learninghub.assessment.domain.Question;
 import com.learninghub.assessment.repo.AssessmentRepository;
 import com.learninghub.assessment.repo.AttemptRepository;
 import com.learninghub.assessment.repo.QuestionRepository;
+import com.learninghub.assessment.messaging.AssessmentSubmittedEvent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -66,6 +68,8 @@ public class AssessmentViewController {
     private final AttemptRepository attempts;
     private final Courses courses;
     private final Terms terms;
+    /** Phase 3 (JMS): announces finished attempts; AssessmentEventPublisher sends them to the broker after commit. */
+    private final ApplicationEventPublisher events;
 
     /**
      * Ask 46: admin → every assessment; teacher → the ones they authored (created_by); student → assessments of the
@@ -518,6 +522,8 @@ public class AssessmentViewController {
             at = finish(a, at, answersIn, now, false);
             if (at.getSecondsTaken() == null) { at.setSecondsTaken(seconds); at = attempts.save(at); }
         }
+        events.publishEvent(new AssessmentSubmittedEvent(at.getId(), a.getId(), a.getTitle(), a.getType(), at.getUsername(),
+                at.getStatus(), at.getPercent(), at.getCorrect(), at.getCorrect() + at.getIncorrect() + at.getSkipped(), at.isAutoSubmitted()));
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("attemptId", at.getId()); out.put("correct", at.getCorrect()); out.put("incorrect", at.getIncorrect()); out.put("skipped", at.getSkipped());
         out.put("total", at.getCorrect() + at.getIncorrect() + at.getSkipped()); out.put("percent", at.getPercent()); out.put("status", at.getStatus());
@@ -559,6 +565,8 @@ public class AssessmentViewController {
         if (at.getStartedAt() == null) at.setStartedAt(now);
         at.setCompletedAt(now); at.setSubmissionText(text); at.setSubmissionFiles(files);
         at = attempts.save(at);
+        events.publishEvent(new AssessmentSubmittedEvent(at.getId(), a.getId(), a.getTitle(), a.getType(), at.getUsername(),
+                at.getStatus(), null, null, null, false));
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("attemptId", at.getId()); out.put("status", at.getStatus()); out.put("submittedAt", Fmt.dateTimeAt(now));
         out.put("files", files.size()); out.put("resubmitted", resubmitted);

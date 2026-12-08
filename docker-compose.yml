@@ -183,9 +183,13 @@ services:
     environment:
       <<: *service-env
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/assessmentdb
+      ARTEMIS_URL: tcp://artemis:61616
+      MAIL_HOST: mailpit
     depends_on:
       - postgres
       - keycloak
+      - artemis
+      - mailpit
     networks:
       - lh-internal
 

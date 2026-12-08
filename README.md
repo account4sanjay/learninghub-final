@@ -78,7 +78,7 @@ Keycloak clients: `learninghub-frontend` (public, password flow, used by the SPA
 | schedule-service | Victoria Achom | **Every endpoint, every role**: `/terms` (+ CRUD), `/week`, `/term`, `/today`, `/month` (optional `?date=` on `/today` and `/week`), `/sessions` (+ CRUD, `/by-course/{id}` upsert/delete; classes are exactly 1 h) | — |
 | enrollment-service | Renae Nicole Weiss | `GET /api/enrollment/my-classes` — My Classes page and the Schedule page's class list, role-aware; also the course list behind the Learning and Assessments examples | 501 Not Implemented |
 | learning-service | Jay Bruhn Schraml | `GET /api/learning/classes` — Learning page | 501 Not Implemented |
-| assessment-service | Sai Sudha Piratla | `GET /api/assessment/summary` — Assessments page, stat tiles | 501 Not Implemented |
+| assessment-service | Sai Sudha Piratla | **Every endpoint, every role**: views (`/summary`, `/list`, `/performance`, `/{id}`, `/{id}/review`), timed attempts (`/{id}/start`, `/questions`, `/answers`, `/submit`), `/{id}/assignment`, teacher authoring (`/teacher/assessments` + CRUD) and `/submissions` (+ `/{attemptId}/grade`) | — |
 | payment-service | Victoria Achom | **Every endpoint, student and admin**: `/summary`, `/upcoming`, `/history`, `/methods` (+ CRUD), `/billing` (+ PUT/DELETE), `/pay`, `/invoices` (+ admin CRUD), `/invoices/{id}/details`; a student's term invoice is raised from their enrolments on first visit | — |
 
 The worked examples are the real implementation from the design, unchanged; nothing else is switched on. Where an
@@ -100,21 +100,27 @@ Security still applies before the stub: no token → 401, wrong role → 403. Th
 controller, request body and example is in Swagger, and the database schema (`V1__schema.sql`) is in place.
 The page shows an amber **Not Implemented** banner naming the endpoint and the service whenever it hits one, and a green **Implemented** strip naming the endpoint, service and owner for each implemented endpoint the page used.
 
-## Phase 3: tracing and JMS (schedule-service, payment-service)
+## Phase 3: tracing and JMS (schedule-service, payment-service, assessment-service)
 
-**Tracing.** The gateway, schedule-service and payment-service use Micrometer Tracing (Brave) and send
-their spans to Zipkin. The gateway starts a trace for each request and passes the trace headers on; the
-services add their own spans and one span per call to another service (through Eureka). Logs show the
-trace id next to each line. To add your service: copy the two `micrometer-tracing-bridge-brave` /
-`zipkin-reporter-brave` dependencies and the `management.tracing` / `management.zipkin` block from
-`services/schedule-service`, and build your `@LoadBalanced RestClient.Builder` with the observation
-registry as in `schedule-service/.../common/ClientConfig.java`.
+**Tracing.** The gateway, schedule-service, payment-service and assessment-service use Micrometer Tracing (Brave) and send their spans to Zipkin. The gateway starts a trace for each request and passes the trace headers on; the services add their own spans and one span per call to another service (through Eureka). Logs show the trace id next to each line. To add your service: copy the two `micrometer-tracing-bridge-brave` / `zipkin-reporter-brave` dependencies and the `management.tracing` / `management.zipkin` block from `services/schedule-service`, and build your `@LoadBalanced RestClient.Builder` with the observation registry as in `schedule-service/.../common/ClientConfig.java`.
 
 **JMS.** When a student pays (`POST /api/payments/pay`), payment-service puts a `PaymentCompletedEvent`
 (JSON) on the Artemis queue `learninghub.payment.completed` after the payment is committed. A
 `@JmsListener` in payment-service takes it off the queue and emails the receipt (see Mailpit). Other
 services can listen to the same queue. The trace continues through the message, so Zipkin shows the
 send and the receive under the `/pay` trace.
+
+**JMS in assessment-service.** Two queues on the same Artemis broker, JSON messages, sent only after the database commit (a failed broker never fails the request):
+
+| Trigger | Queue | Message | Consumer |
+|---|---|---|---|
+| `POST /api/assessment/{id}/submit` (quiz/test scored) or `POST /api/assessment/{id}/assignment` (assignment received) | `learninghub.assessment.submitted` | `AssessmentSubmittedEvent` | `AssessmentNotifier` emails the student a confirmation (score, or "waiting for your teacher") |
+| `POST /api/assessment/submissions/{attemptId}/grade` (teacher) | `learninghub.assessment.graded` | `AssessmentGradedEvent` | `AssessmentNotifier` emails the student the points and feedback |
+
+Demo: log in as `student1`, submit a quiz (or an assignment); log in as the assessment's teacher and grade the assignment; open Mailpit (http://localhost:8025) for the emails, the Artemis console
+(http://localhost:8161 → queues, message counts) and Zipkin (service `assessment-service`) to see the
+`submit`/`grade` trace with the JMS send and receive spans. The Gatling test also calls
+`/api/assessment/summary`, `/list` and `/performance`, so assessment-service appears in the stress-test traces.
 
 **Stress test (Gatling) to fill Zipkin.** With the stack running:
 
@@ -128,39 +134,24 @@ The report is written to `gatling/results/<run>/index.html`; then open Zipkin, p
 
 ## The worked example: how one request flows, and where the role is used
 
-Try it in Swagger (`http://localhost:8080/api/learning/swagger-ui.html`, **Authorize** as `admin1`, then
-`GET /api/learning/classes`): every course. Log out and authorize again as `janderson` or `student1`: the same call
-answers 501 "implemented for the admin role only". The examples are switched on for admins only; the controllers
-behind them are already role-aware (a teacher would get taught courses, a student enrolled courses) and that
-behaviour appears as soon as the owner widens the gate. The code path is the same in every service:
+Try it in Swagger (`http://localhost:8080/api/learning/swagger-ui.html`, **Authorize** as `admin1`, then `GET /api/learning/classes`): every course. Log out and authorize again as `janderson` or `student1`: the same call answers 501 "implemented for the admin role only". 
+The examples are switched on for admins only; the controllers behind them are already role-aware (a teacher would get taught courses, a student enrolled courses) and that behaviour appears as soon as the owner widens the gate. The code path is the same in every service:
 
 1. **Login.** The SPA (`frontend/src/lib/auth.svelte.js`) posts the username and password to Keycloak
    (`/auth/realms/learninghub/protocol/openid-connect/token`, client `learninghub-frontend`) and gets a JWT whose
    `realm_access.roles` holds `admin`, `teacher` or `student`. Every API call sends it as `Authorization: Bearer`.
 2. **Gateway.** gateway-service routes `/api/schedule/**` to schedule-service (found through Eureka), `/api/users/**`
    to user-service, and so on. The token is passed through untouched.
-3. **Security.** `config/SecurityConfig.java` in each service validates the JWT against Keycloak and maps the
-   realm roles to `ROLE_admin` / `ROLE_teacher` / `ROLE_student`. Path rules live there (for example only an admin
-   may `PUT /api/schedule/sessions/**`); everything under `/api/**` needs a valid token (no token → 401, wrong role
-   → 403).
+3. **Security.** `config/SecurityConfig.java` in each service validates the JWT against Keycloak and maps the realm roles to `ROLE_admin` / `ROLE_teacher` / `ROLE_student`. Path rules live there (for example only an admin may `PUT /api/schedule/sessions/**`); everything under `/api/**` needs a valid token (no token → 401, wrong role → 403).
 4. **Stub gate.** `common/NotImplementedFilter.java` runs next: a request whose `METHOD /path` is in its
-   `IMPLEMENTED` set **and whose caller has the admin role** reaches the controller and its response carries
-   `X-Implemented-By: <service> (<owner>)`; anything else gets the 501 JSON with your name on it (for an
-   implemented endpoint called by a teacher or student the message adds "implemented for the admin role only").
+   `IMPLEMENTED` set **and whose caller has the admin role** reaches the controller and its response carries `X-Implemented-By: <service> (<owner>)`; anything else gets the 501 JSON with your name on it (for an implemented endpoint called by a teacher or student the message adds "implemented for the admin role only").
    The admin check is `isAdmin()` in that class — the place to widen when your service is ready for every role. The page shows both: a green **Implemented** strip
    listing the implemented endpoints the current page used, with service and owner, and the amber
    **Not Implemented** banner listing every 501 the current page hit (a page often calls several endpoints at once).
 5. **Role-aware controller.** `common/CurrentUser.java` reads the token: `CurrentUser.isAdmin()`,
    `isTeacher()`, `isStudent()`, `username()`. The example controllers branch on it —
-   `EnrollmentController.myClasses()` (behind the Learning example) lists all courses for an admin, taught courses
-   for a teacher and enrolled courses for a student; `AssessmentViewController.summary()` builds different stat
-   tiles for staff and for students; `ScheduleController.visible()` (behind the still-stubbed timetable views) is
-   the pattern to copy: all rows for an admin, filtered by `teacherUsername` for a teacher, by enrolments for a
-   student.
-6. **Calling another service.** A controller never reads another service's tables. `common/ServiceClient.java`
-   calls the owning service by name (`client.get("enrollment-service", "/api/enrollment/courses", …)`) and forwards
-   the caller's token, so the downstream service applies the same role rules. Every call has a fallback (empty
-   list, `null`, or 503 for the current term) so a page still renders when a dependency is down or still a stub.
+   `EnrollmentController.myClasses()` (behind the Learning example) lists all courses for an admin, taught courses for a teacher and enrolled courses for a student; `AssessmentViewController.summary()` builds different stat tiles for staff and for students; `ScheduleController.visible()` (behind the still-stubbed timetable views) is the pattern to copy: all rows for an admin, filtered by `teacherUsername` for a teacher, by enrolments for a student.
+6. **Calling another service.** A controller never reads another service's tables. `common/ServiceClient.java` calls the owning service by name (`client.get("enrollment-service", "/api/enrollment/courses", …)`) and forwards the caller's token, so the downstream service applies the same role rules. Every call has a fallback (empty list, `null`, or 503 for the current term) so a page still renders when a dependency is down or still a stub.
 
 What each worked example needs from the other services:
 
@@ -176,13 +167,9 @@ Note on dates: the seed's current term is Q1 · Fall 2026 (24 Aug – 23 Oct 202
 
 ## Implementing your service
 
-1. Make the controller method work (the controllers are the full implementation from the design; keep, change or
-   rewrite them), then add its `"METHOD /path"` to `IMPLEMENTED` in
-   `src/main/java/com/learninghub/<service>/common/NotImplementedFilter.java`. The path is matched exactly and the
-   query string is ignored. Delete the class once every endpoint is implemented.
-2. Your `src/main/resources/db/migration/V2__seed.sql` already holds the full demo data for your service; use it
-   as is or change it. Schema changes go in new `V3__…sql` files — never edit an applied file (Flyway refuses to
-   start on a checksum mismatch; `./drop-db.sh <db>` resets one database).
+1. Make the controller method work (the controllers are the full implementation from the design; keep, change or rewrite them), then add its `"METHOD /path"` to `IMPLEMENTED` in
+   `src/main/java/com/learninghub/<service>/common/NotImplementedFilter.java`. The path is matched exactly and the query string is ignored. Delete the class once every endpoint is implemented.
+2. Your `src/main/resources/db/migration/V2__seed.sql` already holds the full demo data for your service; use it as is or change it. Schema changes go in new `V3__…sql` files — never edit an applied file (Flyway refuses to start on a checksum mismatch; `./drop-db.sh <db>` resets one database).
 3. Update (and finally remove) the **STUB BUILD** sentence in `config/OpenApiConfig.java` so Swagger says what works.
 4. Rebuild and restart just your service:
 
@@ -191,5 +178,4 @@ Note on dates: the seed's current term is Q1 · Fall 2026 (24 Aug – 23 Oct 202
 docker compose build <service> && docker compose up -d --no-build <service>
 ```
 
-Full design: slides, service contracts (with the reason behind every endpoint) and database design are in the
-`design/` folder of this repository.
+Full design: slides, service contracts (with the reason behind every endpoint) and database design are in the `design/` folder of this repository.

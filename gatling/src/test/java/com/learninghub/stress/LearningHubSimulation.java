@@ -13,13 +13,13 @@ import static io.gatling.javaapi.core.CoreDsl.*;
 import static io.gatling.javaapi.http.HttpDsl.*;
 
 /**
- * Stress test for schedule-service and payment-service, entirely through the gateway.
+ * Stress test for schedule-service, payment-service and assessment-service, entirely through the gateway.
  * Phase 3: every request it sends becomes a trace in Zipkin (gateway -> service -> other
  * services), so running this test is what fills Zipkin with traces to look at.
  *
  * Students log in to Keycloak through the gateway, keep the access token, then for
- * DURATION_SECONDS keep opening their week timetable, today's classes, the payment summary
- * and their unpaid invoices. Admins (a smaller group) open the school-wide timetable,
+ * DURATION_SECONDS keep opening their week timetable, today's classes, the payment summary,
+ * their unpaid invoices and their assessments (stat tiles, list, performance). Admins (a smaller group) open the school-wide timetable,
  * every class slot and every invoice. Each call sends "Authorization: Bearer <token>".
  *
  * Settings (environment variables): BASE_URL, USERS, RAMP_SECONDS, DURATION_SECONDS.
@@ -68,14 +68,17 @@ public class LearningHubSimulation extends Simulation {
                 .pause(Duration.ofMillis(200), Duration.ofMillis(800));
     }
 
-    private final ScenarioBuilder student = scenario("Student: schedule and payments")
+    private final ScenarioBuilder student = scenario("Student: schedule, payments and assessments")
             .feed(students)
             .exec(login("student123"))
             .during(Duration.ofSeconds(durationSeconds)).on(
                     get("GET /api/schedule/week", "/api/schedule/week")
                     .exec(get("GET /api/schedule/today", "/api/schedule/today"))
                     .exec(get("GET /api/payments/summary", "/api/payments/summary"))
-                    .exec(get("GET /api/payments/upcoming", "/api/payments/upcoming")));
+                    .exec(get("GET /api/payments/upcoming", "/api/payments/upcoming"))
+                    .exec(get("GET /api/assessment/summary", "/api/assessment/summary"))
+                    .exec(get("GET /api/assessment/list", "/api/assessment/list"))
+                    .exec(get("GET /api/assessment/performance", "/api/assessment/performance")));
 
     private final ScenarioBuilder admin = scenario("Admin: whole school")
             .exec(session -> session.set("username", "admin1"))
@@ -83,7 +86,9 @@ public class LearningHubSimulation extends Simulation {
             .during(Duration.ofSeconds(durationSeconds)).on(
                     get("GET /api/schedule/week (admin)", "/api/schedule/week")
                     .exec(get("GET /api/schedule/sessions", "/api/schedule/sessions"))
-                    .exec(get("GET /api/payments/invoices", "/api/payments/invoices")));
+                    .exec(get("GET /api/payments/invoices", "/api/payments/invoices"))
+                    .exec(get("GET /api/assessment/summary (admin)", "/api/assessment/summary"))
+                    .exec(get("GET /api/assessment/list (admin)", "/api/assessment/list")));
 
     {
         int admins = Math.max(1, users / 10);
