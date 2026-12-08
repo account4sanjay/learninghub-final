@@ -22,4 +22,7 @@
   .report-card { padding: 1.1rem 1.2rem; }
   .report-card h3 { display: flex; align-items: center; gap: 0.4rem; font-size: 0.95rem; margin-bottom: 0.8rem; }
   .report-frame { width: 100%; height: 80vh; border: 1px solid var(--border); border-radius: 9px; }
+
+  /* Zipkin's own UI needs real width too — same reasoning as the Gatling report page */
+  .page { max-width: none; }
 </style>

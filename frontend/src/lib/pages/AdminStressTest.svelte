@@ -130,5 +130,10 @@
   .report-card h3 { font-size: 0.95rem; margin-bottom: 0.8rem; }
   .report-frame { width: 100%; height: 80vh; border: 1px solid var(--border); border-radius: 9px; }
 
+  /* the Gatling report itself needs real width for its charts/stats table (truncates well
+     past the app's normal 1240px reading-width page cap) — let this page use the full content area.
+     Plain (non-:global) on purpose: Svelte scopes this to only this component's own .page element. */
+  .page { max-width: none; }
+
   @media (max-width: 700px) { .fields { grid-template-columns: 1fr; } }
 </style>
