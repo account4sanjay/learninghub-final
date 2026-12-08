@@ -8,8 +8,34 @@ x-service-env: &service-env
   JAVA_TOOL_OPTIONS: -Xmx256m -XX:MaxMetaspaceSize=128m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1
   # Phase 3 tracing: services built with Micrometer Tracing send their spans here
   ZIPKIN_URL: http://zipkin:9411
+  # Phase 3 (Kafka): services that publish mail events reach the broker here
+  KAFKA_BOOTSTRAP: kafka:9092
 
 services:
+
+  # Phase 3 (Kafka): broker for mail events. KRaft mode, so no Zookeeper.
+  # user-service publishes to learninghub.user.mail; its consumer acknowledges delivery.
+  kafka:
+    image: apache/kafka:3.8.1
+    expose:
+      - "9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_HEAP_OPTS: -Xms128m -Xmx512m
+    networks:
+      - lh-internal
 
   # Phase 3: trace collection and visualization. UI at http://localhost:9411
   zipkin:
@@ -99,6 +125,7 @@ services:
     depends_on:
       - postgres
       - keycloak
+      - kafka
     networks:
       - lh-internal
 

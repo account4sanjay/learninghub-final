@@ -20,6 +20,21 @@ spring:
   flyway:
     enabled: true
     baseline-on-migrate: true
+  # Phase 3 (Kafka): mail events. docker-compose sets KAFKA_BOOTSTRAP=kafka:9092;
+  # the default below is for a host run against a broker on localhost.
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    consumer:
+      group-id: user-service-mail
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: com.learninghub.user.messaging
+        spring.json.value.default.type: com.learninghub.user.messaging.MailEvent
   security:
     oauth2:
       resourceserver:

@@ -42,6 +42,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
+        <!-- Phase 3 (Kafka): mail events are published to the broker and acknowledged by a consumer -->
+        <dependency>
+            <groupId>org.springframework.kafka</groupId>
+            <artifactId>spring-kafka</artifactId>
+        </dependency>
         <!-- Phase 3: distributed tracing (Micrometer Tracing + Brave), spans reported to Zipkin -->
         <dependency>
             <groupId>io.micrometer</groupId>
