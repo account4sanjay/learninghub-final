@@ -6,6 +6,8 @@ import java.util.Map;
 import com.learninghub.user.common.KeycloakAdminClient;
 import com.learninghub.user.common.KeycloakAdminClient.KcUser;
 import com.learninghub.user.domain.Profile;
+import com.learninghub.user.messaging.MailEvent;
+import com.learninghub.user.messaging.MailEventProducer;
 import com.learninghub.user.repo.ProfileRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -48,6 +50,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class AdminUserController {
 
     private final KeycloakAdminClient keycloak;
+    private final MailEventProducer mail;
     private final ProfileRepository profiles;
 
     @Schema(description = "New account; identity goes to Keycloak, title/gender/gradeLevel to the app profile")
@@ -99,6 +102,10 @@ public class AdminUserController {
         KcUser u = keycloak.createUser(body.username(), body.firstName(), body.lastName(), body.email(), body.password(),
                 body.role(), body.enabled() == null || body.enabled());
         syncProfile(u, body.title(), body.gender(), body.gradeLevel());
+        // Phase 3 (Kafka): the welcome mail is not sent here. The event goes on the topic and a
+        // consumer handles delivery, so this request does not wait on the mail path.
+        mail.publish(MailEvent.accountCreated(u.username(), u.email(),
+                (u.firstName() == null ? "" : u.firstName() + " ") + (u.lastName() == null ? "" : u.lastName())));
         return view(u);
     }
 
