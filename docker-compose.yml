@@ -218,7 +218,15 @@ services:
       KEYCLOAK_URL: http://keycloak:8080
       FRONTEND_URL: http://frontend:80
       ZIPKIN_URL: http://zipkin:9411
+      # admin-only "Gatling - Stress Test" page: proxies to ops-runner.py on the HOST (not a
+      # container — it needs to run the host's own docker/podman compose). host.docker.internal
+      # resolves to the host from inside the container; the port must never be opened externally —
+      # gateway's own SecurityConfig is the real access boundary for this route, not network isolation.
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/learninghub/protocol/openid-connect/certs
+      OPS_RUNNER_URL: http://host.docker.internal:7070
       JAVA_TOOL_OPTIONS: -Xmx256m -XX:MaxMetaspaceSize=128m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       - discovery-service
       - keycloak

@@ -22,6 +22,7 @@
     { label: 'Users', icon: 'grad', hash: '#/admin/users', roles: ['admin'] },
     { label: 'Subjects', icon: 'classes', hash: '#/admin/subjects', roles: ['admin'] },
     { label: 'Enrollment', icon: 'grad', hash: '#/admin/enrollment', roles: ['admin'] },
+    { label: 'Gatling - Stress Test', icon: 'flask', hash: '#/admin/stress-test', roles: ['admin'] },
   ]
   const nav = $derived(NAV.filter((i) => !i.roles || i.roles.includes(primaryRole())))
   const active = $derived('#/' + (router.hash.replace(/^#\/?/, '').split('?')[0].split('/').slice(0, router.hash.startsWith('#/admin') ? 2 : 1).join('/') || 'dashboard'))

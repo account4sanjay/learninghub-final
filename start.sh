@@ -116,6 +116,12 @@ for t in "${TARGETS[@]}"; do
   fi
 done
 
+# gateway-service proxies /api/ops/** to it (admin-only "Gatling - Stress Test" page) — keep it
+# running whenever gateway-service is part of this start.
+for t in "${TARGETS[@]}"; do
+  if [ "$t" = gateway-service ]; then ./ops-runner.sh start; break; fi
+done
+
 echo
 printf '%-22s %s\n' "SERVICE" "STATUS"
 UP=0

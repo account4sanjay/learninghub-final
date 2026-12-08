@@ -19,6 +19,7 @@
   import AdminUsers from './lib/pages/AdminUsers.svelte'
   import AdminSubjects from './lib/pages/AdminSubjects.svelte'
   import AdminEnrollment from './lib/pages/AdminEnrollment.svelte'
+  import AdminStressTest from './lib/pages/AdminStressTest.svelte'
   import TeacherStudents from './lib/pages/TeacherStudents.svelte'
   import AssessmentEditor from './lib/pages/AssessmentEditor.svelte'
   import TeacherSubmissions from './lib/pages/TeacherSubmissions.svelte'
@@ -46,7 +47,12 @@
     }
     if (root === 'payments') return { c: role === 'teacher' ? Dashboard : Payments }
     if (root === 'profile') return { c: Profile }
-    if (root === 'admin' && auth.user?.roles?.includes('admin')) return { c: id === 'subjects' ? AdminSubjects : id === 'enrollment' ? AdminEnrollment : AdminUsers }
+    if (root === 'admin' && auth.user?.roles?.includes('admin')) {
+      if (id === 'subjects') return { c: AdminSubjects }
+      if (id === 'enrollment') return { c: AdminEnrollment }
+      if (id === 'stress-test') return { c: AdminStressTest }
+      return { c: AdminUsers }
+    }
     return { c: Dashboard }
   })
   const Page = $derived(view.c)

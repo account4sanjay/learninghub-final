@@ -35,6 +35,12 @@ spring:
           uri: lb://dashboard-service
           predicates:
             - Path=/api/dashboard/**
+        # admin-only "Gatling - Stress Test" page: a host-level script, not a service, so a plain
+        # uri (like keycloak below) rather than lb://. SecurityConfig restricts this whole prefix.
+        - id: ops-runner
+          uri: ${OPS_RUNNER_URL:http://localhost:7070}
+          predicates:
+            - Path=/api/ops/**
         # keycloak under the legacy /auth prefix (KC_HTTP_RELATIVE_PATH=/auth);
         # X-Forwarded-Host/Proto are added by the gateway so Keycloak generates
         # externally reachable redirect/form URLs

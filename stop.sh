@@ -13,4 +13,5 @@ RUNNING=$($ENGINE ps --filter "label=com.docker.compose.project=$PROJECT" --form
 echo "LearningHub — stop (using $ENGINE)"
 echo "Stopping and removing $RUNNING running container(s)..."
 $COMPOSE down >>"$LOG" 2>&1
+./ops-runner.sh stop >>"$LOG" 2>&1 || true
 echo "Done. (data volume kept; log: $(pwd)/$LOG)"

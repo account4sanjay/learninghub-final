@@ -38,6 +38,12 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
+        <!-- admin-only /api/ops/** (Gatling stress-test page) is the one route this gateway
+             guards itself, rather than leaving auth entirely to the downstream service -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+        </dependency>
         <!-- Phase 3: distributed tracing (Micrometer Tracing + Brave), spans reported to Zipkin -->
         <dependency>
             <groupId>io.micrometer</groupId>
