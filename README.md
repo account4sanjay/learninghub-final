@@ -77,7 +77,7 @@ Keycloak clients: `learninghub-frontend` (public, password flow, used by the SPA
 | user-service | David Coulter | `GET /api/users/profile` — Profile page | 501 Not Implemented |
 | schedule-service | Victoria Achom | **Every endpoint, every role**: `/terms` (+ CRUD), `/week`, `/term`, `/today`, `/month` (optional `?date=` on `/today` and `/week`), `/sessions` (+ CRUD, `/by-course/{id}` upsert/delete; classes are exactly 1 h) | — |
 | enrollment-service | Renae Nicole Weiss | `GET /api/enrollment/my-classes` — My Classes page and the Schedule page's class list, role-aware; also the course list behind the Learning and Assessments examples | 501 Not Implemented |
-| learning-service | Jay Bruhn Schraml | `GET /api/learning/classes` — Learning page | 501 Not Implemented |
+| learning-service | Jay Bruhn Schraml | **Every endpoint, every role**: `/overview`, `/classes`, `/plan/{courseId}` (student: enrolled courses, teacher: own courses, admin: all) and `PUT /plan/items/{id}` (the course's teacher marks a class complete; sends a JMS lesson-progress message) | — |
 | assessment-service | Sai Sudha Piratla | **Every endpoint, every role**: views (`/summary`, `/list`, `/performance`, `/{id}`, `/{id}/review`), timed attempts (`/{id}/start`, `/questions`, `/answers`, `/submit`), `/{id}/assignment`, teacher authoring (`/teacher/assessments` + CRUD) and `/submissions` (+ `/{attemptId}/grade`) | — |
 | payment-service | Victoria Achom | **Every endpoint, student and admin**: `/summary`, `/upcoming`, `/history`, `/methods` (+ CRUD), `/billing` (+ PUT/DELETE), `/pay`, `/invoices` (+ admin CRUD), `/invoices/{id}/details`; a student's term invoice is raised from their enrolments on first visit | — |
 
@@ -121,6 +121,16 @@ Demo: log in as `student1`, submit a quiz (or an assignment); log in as the asse
 (http://localhost:8161 → queues, message counts) and Zipkin (service `assessment-service`) to see the
 `submit`/`grade` trace with the JMS send and receive spans. The Gatling test also calls
 `/api/assessment/summary`, `/list` and `/performance`, so assessment-service appears in the stress-test traces.
+
+**learning-service (Jay).** Traced the same way: one Zipkin trace shows gateway → learning-service →
+enrollment-service (`/my-classes`) and schedule-service (`/terms`). JMS: when a teacher marks a class
+complete or not complete (`PUT /api/learning/plan/items/{id}`), learning-service puts a
+`LessonProgressEvent` (JSON) on the Artemis queue `learninghub.learning.lesson-progress` after the change is
+saved; a `@JmsListener` takes it off the queue and acknowledges it in the log (where a notification to the
+course's students would go). A broker outage never fails the request. To see it: mark a class as `janderson`,
+then `docker compose logs learning-service | grep lesson-progress`, or open the queue in the Artemis console.
+Tests: `./test-learning.sh` (every learning endpoint and role, JMS, Zipkin) and `./smoke-all.sh`
+(read-only sweep of every GET endpoint of every service as admin, teacher and student).
 
 **Stress test (Gatling) to fill Zipkin.** With the stack running:
 

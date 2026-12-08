@@ -23,12 +23,26 @@ spring:
           # host-run default; docker-compose overrides via
           # SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
           jwk-set-uri: http://localhost:8180/auth/realms/learninghub/protocol/openid-connect/certs
+  # Phase 3 (JMS): Apache ActiveMQ Artemis broker; docker-compose sets ARTEMIS_URL=tcp://artemis:61616
+  artemis:
+    mode: native
+    broker-url: ${ARTEMIS_URL:tcp://localhost:61616}
+    user: ${ARTEMIS_USER:artemis}
+    password: ${ARTEMIS_PASSWORD:artemis}
 
 management:
   endpoints:
     web:
       exposure:
         include: health,info
+  # Phase 3: tracing. Every request (and every call to another service) becomes a span;
+  # spans go to Zipkin. docker-compose sets ZIPKIN_URL=http://zipkin:9411.
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLE:1.0}
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_URL:http://localhost:9411}/api/v2/spans
 
 eureka:
   client:
