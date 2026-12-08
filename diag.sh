@@ -26,7 +26,7 @@ EUREKA_PORT="$(host_port discovery-service)"; EUREKA_PORT="${EUREKA_PORT:-9761}"
 
 ALL_SERVICES=($(compose_services))
 # everything except infra and discovery-service itself is expected to self-register with Eureka
-INFRA=(zipkin artemis mailpit postgres keycloak discovery-service frontend)
+INFRA=(zipkin artemis mailpit postgres keycloak discovery-service frontend kafka)
 EUREKA_CLIENTS=()
 for s in "${ALL_SERVICES[@]}"; do
   is_infra=false
