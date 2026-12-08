@@ -26,6 +26,16 @@ echo
 LOG="stress-test.log"
 : > "$LOG"
 
+# Rebuild first, every time: `run --rm` only builds the image when it doesn't exist yet, so without
+# this an older gatling image (and an outdated simulation jar) would silently keep getting reused
+# after editing LearningHubSimulation.java. `build <service>` (not `run --build`) because it's
+# supported the same way by both real Docker Compose and podman-compose.
+echo "Building gatling..."
+if ! $COMPOSE build gatling 2>&1 | tee -a "$LOG"; then
+  echo "gatling build failed — see $(pwd)/$LOG" >&2
+  exit 1
+fi
+
 # Real Docker Compose v2 requires --profile to run a profiled service; podman-compose ignores
 # `profiles:` entirely (see env.sh's compose_services) and may not even recognize the flag — try the
 # correct form first, fall back to a plain run if that's what's rejected.
