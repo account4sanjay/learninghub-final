@@ -24,7 +24,7 @@ if [ "${1:-}" = "--watch" ]; then WATCH=true; INTERVAL="${2:-5}"; fi
 GATEWAY_PORT="$(host_port gateway-service)"; GATEWAY_PORT="${GATEWAY_PORT:-8080}"
 EUREKA_PORT="$(host_port discovery-service)"; EUREKA_PORT="${EUREKA_PORT:-9761}"
 
-ALL_SERVICES=($($COMPOSE config --services))
+ALL_SERVICES=($(compose_services))
 # everything except infra and discovery-service itself is expected to self-register with Eureka
 INFRA=(zipkin artemis mailpit postgres keycloak discovery-service frontend)
 EUREKA_CLIENTS=()

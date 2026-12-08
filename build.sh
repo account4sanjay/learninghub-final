@@ -16,7 +16,7 @@ case "$TARGET" in
   -h|--help) sed -n '2,8p' "$0"; exit 0 ;;
 esac
 
-ALL_SERVICES=($($COMPOSE config --services))
+ALL_SERVICES=($(compose_services))
 if [ -n "$TARGET" ] && ! printf '%s\n' "${ALL_SERVICES[@]}" | grep -qx "$TARGET"; then
   echo "No such service: $TARGET" >&2
   echo "Known services: ${ALL_SERVICES[*]}" >&2

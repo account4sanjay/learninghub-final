@@ -29,3 +29,23 @@ host_port() {
     f && /- "[0-9]+:[0-9]+"/ { gsub(/[" -]/,""); split($0,p,":"); print p[1]; exit }
   ' docker-compose.yml
 }
+
+# compose_services: every service in docker-compose.yml that should run by default, i.e. not one
+# gated behind `profiles:` (currently just gatling, the on-demand stress test). The real Docker
+# Compose v2 CLI already excludes those from `config --services`, but podman-compose (used on some
+# boxes, e.g. EC2) does not honor `profiles:` at all and lists every service regardless — which
+# silently starts the stress-test container (actively generating load!) alongside everything else on
+# every ./start.sh/./build.sh, starving the real services for CPU during an already-tight cold start.
+# Filter it out ourselves so behavior is correct on both.
+compose_services() {
+  local profiled=($(awk '
+    /^  [a-zA-Z0-9_-]+:$/ { if (name && profiled) print name; name=$1; sub(/:$/,"",name); profiled=0; next }
+    /^    profiles:/ { profiled=1 }
+    END { if (name && profiled) print name }
+  ' docker-compose.yml))
+  $COMPOSE config --services | while read -r s; do
+    skip=false
+    for p in "${profiled[@]+"${profiled[@]}"}"; do [ "$s" = "$p" ] && skip=true; done
+    $skip || echo "$s"
+  done
+}
