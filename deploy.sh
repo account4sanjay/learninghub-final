@@ -1,8 +1,8 @@
 #!/bin/bash
 # Stop, rebuild, and start the LearningHub stack (or a single service) in one step.
 #
-#   ./redeploy.sh                   stop + rebuild + start everything
-#   ./redeploy.sh schedule-service  stop + rebuild + start just that one service
+#   ./deploy.sh                   stop + rebuild + start everything
+#   ./deploy.sh schedule-service  stop + rebuild + start just that one service
 set -euo pipefail
 cd "$(dirname "$0")"
 source ./env.sh
@@ -12,7 +12,7 @@ case "$TARGET" in
   -h|--help) sed -n '2,6p' "$0"; exit 0 ;;
 esac
 
-echo "LearningHub — redeploy${TARGET:+ $TARGET} (using $ENGINE)"
+echo "LearningHub — deploy${TARGET:+ $TARGET} (using $ENGINE)"
 echo
 
 if [ -n "$TARGET" ]; then

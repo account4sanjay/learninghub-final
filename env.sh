@@ -1,4 +1,4 @@
-# Shared setup for the LearningHub shell scripts (build.sh, start.sh, stop.sh, redeploy.sh, test.sh).
+# Shared setup for the LearningHub shell scripts (build.sh, start.sh, stop.sh, deploy.sh, test.sh).
 # Sourced by them, not run directly.
 #
 # Works with either docker or podman, whichever is actually installed as a real executable. Must be

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build the backend jars (requires Java 21 + Maven) and the container images. Does not start
-# anything — run ./start.sh afterward, or ./redeploy.sh to stop+build+start in one step.
+# anything — run ./start.sh afterward, or ./deploy.sh to stop+build+start in one step.
 #
 #   ./build.sh                   build every service + image
 #   ./build.sh schedule-service  build just that one service's jar + image
@@ -54,4 +54,4 @@ else
   echo "Image build FAILED — see $LOG" >&2
   exit 1
 fi
-echo "Run ./start.sh${TARGET:+ $TARGET} to start, or ./redeploy.sh${TARGET:+ $TARGET} to stop+build+start in one step."
+echo "Run ./start.sh${TARGET:+ $TARGET} to start, or ./deploy.sh${TARGET:+ $TARGET} to stop+build+start in one step."
