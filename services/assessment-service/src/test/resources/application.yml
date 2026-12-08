@@ -1,4 +1,7 @@
 spring:
+  mail:
+    host: localhost
+    port: 1025
   security:
     oauth2:
       resourceserver:
@@ -20,3 +23,4 @@ spring:
 eureka:
   client:
     enabled: false
+    

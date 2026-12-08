@@ -24,7 +24,9 @@ import com.learninghub.assessment.domain.Question;
 import com.learninghub.assessment.repo.AssessmentRepository;
 import com.learninghub.assessment.repo.AttemptRepository;
 import com.learninghub.assessment.repo.QuestionRepository;
+import com.learninghub.assessment.messaging.AssessmentGradedEvent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -48,6 +50,8 @@ public class SubmissionController {
     private final QuestionRepository questions;
     private final AttemptRepository attempts;
     private final Courses courses;
+    /** Phase 3 (JMS): announces a grade; AssessmentEventPublisher sends it to the broker after commit. */
+    private final ApplicationEventPublisher events;
 
     /** Assessments the caller may see submissions for, keyed by id (admin: all; teacher: authored by them). */
     private Map<String, Assessment> visible() {
@@ -130,6 +134,8 @@ public class SubmissionController {
         at.setFeedback(body.get("feedback") == null ? null : String.valueOf(body.get("feedback")).trim());
         at.setGradedBy(CurrentUser.username()); at.setGradedAt(LocalDateTime.now()); at.setStatus(Attempt.GRADED);
         at = attempts.save(at);
+        events.publishEvent(new AssessmentGradedEvent(at.getId(), a.getId(), a.getTitle(), at.getUsername(),
+        points, a.getPoints(), at.getPercent(), at.getFeedback(), at.getGradedBy()));
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("attemptId", at.getId()); out.put("student", at.getUsername()); out.put("status", at.getStatus());
         out.put("pointsAwarded", points); out.put("points", a.getPoints()); out.put("percent", at.getPercent());
