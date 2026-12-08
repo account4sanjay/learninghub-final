@@ -28,17 +28,28 @@ LOG="stress-test.log"
 
 # Rebuild first, every time: `run --rm` only builds the image when it doesn't exist yet, so without
 # this an older gatling image (and an outdated simulation jar) would silently keep getting reused
-# after editing LearningHubSimulation.java. `build <service>` (not `run --build`) because it's
-# supported the same way by both real Docker Compose and podman-compose.
+# after editing LearningHubSimulation.java.
+#
+# Real Docker Compose v2 requires --profile to target a profiled service by name; podman-compose
+# ignores `profiles:` entirely for `up`/`config --services` (see env.sh's compose_services) but its
+# `build <service>` oddly does NOT recognize a profiled service without --profile either (fails with
+# "missing services [gatling]") — same fix as the run step below, and may not even recognize the
+# flag, so fall back to a plain command if that's what's rejected.
 echo "Building gatling..."
-if ! $COMPOSE build gatling 2>&1 | tee -a "$LOG"; then
+build_ok=false
+if $COMPOSE --profile stress build gatling 2>&1 | tee -a "$LOG"; then
+  build_ok=true
+elif grep -qiE 'unknown (option|flag)|no such option|unrecognized arguments' "$LOG"; then
+  echo
+  echo "(compose didn't recognize --profile; retrying without it)"
+  : > "$LOG"
+  $COMPOSE build gatling 2>&1 | tee -a "$LOG" && build_ok=true
+fi
+if ! $build_ok; then
   echo "gatling build failed — see $(pwd)/$LOG" >&2
   exit 1
 fi
 
-# Real Docker Compose v2 requires --profile to run a profiled service; podman-compose ignores
-# `profiles:` entirely (see env.sh's compose_services) and may not even recognize the flag — try the
-# correct form first, fall back to a plain run if that's what's rejected.
 ok=false
 if $COMPOSE --profile stress run --rm gatling 2>&1 | tee -a "$LOG"; then
   ok=true
