@@ -24,43 +24,36 @@ echo "USERS=${USERS:-50} RAMP_SECONDS=${RAMP_SECONDS:-20} DURATION_SECONDS=${DUR
 echo
 
 LOG="stress-test.log"
-: > "$LOG"
+
+# Targeting a profiled service by name needs --profile on some compose versions (real Docker
+# Compose v2; newer podman-compose, which otherwise fails with "missing services [gatling]") but
+# is flat out unsupported on others (podman-compose 1.0.6, seen on some EC2 boxes, predates
+# profile support entirely and rejects the flag with "invalid choice: 'stress'" — argparse treats
+# "stress" as an attempted subcommand, not a --profile value). The error text for "doesn't support
+# this flag" varies by version and isn't worth pattern-matching: try with --profile, and on any
+# failure just retry without it.
+run_with_profile_fallback() {
+  local log="$1"; shift
+  : > "$log"
+  if $COMPOSE --profile stress "$@" 2>&1 | tee -a "$log"; then
+    return 0
+  fi
+  echo
+  echo "(retrying without --profile)"
+  : > "$log"
+  $COMPOSE "$@" 2>&1 | tee -a "$log"
+}
 
 # Rebuild first, every time: `run --rm` only builds the image when it doesn't exist yet, so without
 # this an older gatling image (and an outdated simulation jar) would silently keep getting reused
 # after editing LearningHubSimulation.java.
-#
-# Real Docker Compose v2 requires --profile to target a profiled service by name; podman-compose
-# ignores `profiles:` entirely for `up`/`config --services` (see env.sh's compose_services) but its
-# `build <service>` oddly does NOT recognize a profiled service without --profile either (fails with
-# "missing services [gatling]") — same fix as the run step below, and may not even recognize the
-# flag, so fall back to a plain command if that's what's rejected.
 echo "Building gatling..."
-build_ok=false
-if $COMPOSE --profile stress build gatling 2>&1 | tee -a "$LOG"; then
-  build_ok=true
-elif grep -qiE 'unknown (option|flag)|no such option|unrecognized arguments' "$LOG"; then
-  echo
-  echo "(compose didn't recognize --profile; retrying without it)"
-  : > "$LOG"
-  $COMPOSE build gatling 2>&1 | tee -a "$LOG" && build_ok=true
-fi
-if ! $build_ok; then
+if ! run_with_profile_fallback "$LOG" build gatling; then
   echo "gatling build failed — see $(pwd)/$LOG" >&2
   exit 1
 fi
 
-ok=false
-if $COMPOSE --profile stress run --rm gatling 2>&1 | tee -a "$LOG"; then
-  ok=true
-elif grep -qiE 'unknown (option|flag)|no such option|unrecognized arguments' "$LOG"; then
-  echo
-  echo "(compose didn't recognize --profile; retrying without it)"
-  : > "$LOG"
-  $COMPOSE run --rm gatling 2>&1 | tee -a "$LOG" && ok=true
-fi
-
-if ! $ok; then
+if ! run_with_profile_fallback "$LOG" run --rm gatling; then
   echo "Stress test failed — see $(pwd)/$LOG" >&2
   exit 1
 fi
