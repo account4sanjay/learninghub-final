@@ -41,6 +41,15 @@ is_registered() { echo "$1" | grep -q "<name>$(echo "$2" | tr '[:lower:]' '[:upp
 snapshot() {
   echo "=== $(date '+%Y-%m-%d %H:%M:%S') ==="
 
+  echo "-- cpu --"
+  uptime
+  # on a burstable instance (e.g. t4g.small) all containers booting at once can exhaust CPU credits
+  # and get throttled to baseline — that looks exactly like "everything is just slow", not a crash.
+  $ENGINE stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemPerc}}' 2>/dev/null | \
+    sed "s/${PROJECT}_//;s/_1 / /" | sort -k2 -rn | head -6 | \
+    awk 'BEGIN{printf "  %-22s %8s %8s\n","SERVICE","CPU%","MEM%"} {printf "  %-22s %8s %8s\n",$1,$2,$3}'
+
+  echo
   echo "-- memory --"
   if command -v free >/dev/null 2>&1; then
     free -h | head -3
