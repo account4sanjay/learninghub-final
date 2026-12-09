@@ -21,7 +21,7 @@ public class OpenApiConfig {
     public OpenAPI learninghubOpenApi() {
         return new OpenAPI()
                 .info(new Info().title("LearningHub · User Service").version("v1")
-                        .description("**STUB BUILD — every endpoint of this service returns 501 Not Implemented until David Coulter implements it, except, for the admin role only, the worked example GET /api/users/profile; the contract below is what to build.** Profile, teacher directory, avatars and admin user management (Keycloak Admin API).\n\n"
+                        .description("Profile, teacher directory, avatars and admin user management (Keycloak Admin API).\n\n"
                                 + "Click **Authorize**, enter a username and password and Swagger fetches the Keycloak token itself (password flow, client learninghub-frontend); "
                                 + "Tokens last 30 minutes: when calls start returning 401, click Authorize → Logout → Authorize again. Demo users: admin1/admin123, teacher1/teacher123, student1/student123."))
                 .servers(List.of(new Server().url("/").description("through the gateway")))
